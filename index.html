@@ -88,6 +88,14 @@ a{color:inherit}
 .open-pdf{margin-top:8px;font-weight:600;font-size:14px;color:var(--green)}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;line-height:18px;text-align:center}
 @media(max-width:600px){.bal{display:none}table{font-size:14px}td,th{padding:8px 4px}}
+#rc-overlay{position:absolute;inset:0;min-height:100vh;background:var(--bg);z-index:50;padding:16px}
+#rc-overlay[hidden]{display:none}
+body.rc-open > *:not(#rc-overlay){display:none}
+.rc-bar{display:flex;gap:10px;max-width:800px;margin:0 auto 16px}
+.rc-doc{max-width:800px;margin:0 auto;color:var(--ink)}
+.rc-doc h3{margin:22px 0 6px;font-size:17px}
+.rc-doc table{font-size:14px}
+@media print{.no-print{display:none!important}#rc-overlay{position:static;padding:0}:root{color-scheme:light}body{background:#fff}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -146,6 +154,7 @@ a{color:inherit}
         <div id="bills"></div>
         <h2 style="margin-top:24px">Come pagare</h2>
         <p class="muted" id="howpay">Bonifico ad <span id="payee">…</span> entro il 7 di ogni mese, IBAN <span id="iban" style="font-variant-numeric:tabular-nums">…</span>. Puoi pagare tutto insieme: ogni bonifico scala il saldo della casa.</p>
+        <div id="receipt-box" hidden></div>
       </div>
     </div>
     <div class="wrap" style="margin-top:28px">
@@ -317,7 +326,8 @@ async function load(session){
   const uname = session.user.email.split('@')[0];
   $('who').textContent = isAdmin ? `Amministratore · ${uname}` : `${tenants.map(t=>t.full_name).join(' e ')} · accesso di ${uname}`;
   tabsUI();
-  SB.from('app_settings').select('key,value').then(({ data }) => { for (const r of data||[]) if ($(r.key)) $(r.key).textContent = r.value; });
+  SB.from('app_settings').select('key,value').then(({ data }) => { for (const r of data||[]) { settings[r.key] = r.value; if ($(r.key)) $(r.key).textContent = r.value; } });
+  receiptUI();
   if (isAdmin){
     ({ data: rules } = await SB.from('supplier_rules').select('*')); rules = rules || [];
     $('p-ten').innerHTML = tenants.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('');
@@ -546,6 +556,67 @@ $('ing-file').onchange = async e => {
     setMsg($('imp-msg'), `Importati ${pending.length} movimenti.`, true); pending = []; $('ing-file').value = ''; render();
   };
 };
+
+// ---- Ricevuta annuale per inquilino ----
+let settings = {};
+function receiptUI(){
+  const box = $('receipt-box'); if (!box) return;
+  const who = isAdmin ? tenants : tenants.filter(x => x.id === myTenant);
+  if (!who.length) { box.hidden = true; return; }
+  const y = new Date().getFullYear(), years = []; for (let k = y; k >= 2026; k--) years.push(k);
+  box.hidden = false;
+  box.innerHTML = `<h2 style="margin-top:24px">Ricevuta annuale</h2>
+    <p class="muted">Riepilogo dell'affitto e delle spese pagate nell'anno, da salvare in PDF (utile per detrazioni e ISEE).</p>
+    <div class="row" style="justify-content:flex-start"><select id="rc-year" style="width:auto">${years.map(k=>`<option>${k}</option>`).join('')}</select>
+    ${who.map(x=>`<button class="btn ghost" data-rc="${x.id}">${who.length>1?esc(x.full_name.split(' ')[0]):'Apri ricevuta'}</button>`).join('')}</div>`;
+}
+document.addEventListener('click', e => { const id = e.target.dataset?.rc; if (id) openReceipt(id, +$('rc-year').value); });
+async function openReceipt(tid, year){
+  const t = tenants.find(x => x.id === tid);
+  const [{ data: ch }, { data: pays }] = await Promise.all([
+    SB.from('charges').select('kind,amount,due_date,description').eq('tenant_id', tid).order('due_date'),
+    SB.from('payments').select('amount,paid_on').eq('tenant_id', tid).order('paid_on')]);
+  const r2 = v => Math.round(v*100)/100;
+  // affitto: ogni bonifico copre prima le mensilità più vecchie (al massimo un canone per bonifico, come nella Situazione)
+  const months = (ch||[]).filter(c => c.kind === 'affitto').map(c => ({ d: c.due_date, amt: Number(c.amount), left: Number(c.amount), paidOn: null }));
+  const yp = []; // bonifici dell'anno con quota affitto / spese
+  for (const p of pays||[]) {
+    let amt = Number(p.amount), rent = 0;
+    const m = months.find(x => x.left > 0.004 && x.d <= (p.paid_on.slice(0,8) + '31'));
+    const mm = m || months.find(x => x.left > 0.004);
+    if (mm) { const u = Math.min(amt, mm.left, mm.amt); mm.left = r2(mm.left - u); rent = u; amt = r2(amt - u); if (mm.left <= 0.004) mm.paidOn = p.paid_on; }
+    if (p.paid_on.startsWith(year)) yp.push({ d: p.paid_on, tot: Number(p.amount), rent, other: amt });
+  }
+  const ym = months.filter(x => x.d.startsWith(year));
+  const rentDue = ym.reduce((s,x)=>s+x.amt,0), rentPaid = ym.reduce((s,x)=>s+(x.amt-x.left),0);
+  const spese = (ch||[]).filter(c => c.kind !== 'affitto' && c.due_date.startsWith(year));
+  const speseTot = spese.reduce((s,c)=>s+Number(c.amount),0), speseVers = yp.reduce((s,p)=>s+p.other,0);
+  const MES = m => MESI[+m.slice(5,7)-1];
+  const html = `<div class="rc-doc">
+    <div class="row"><h1 style="font-size:26px">Ricevuta riepilogativa ${year}</h1><span class="muted">emessa il ${fd(today())}</span></div>
+    <p><b>Locatore:</b> ${esc(settings.payee||'')}<br><b>Conduttore:</b> ${esc(t.full_name)}<br><b>Immobile:</b> ${esc(settings.address||'')}<br><span class="muted">${esc(settings.contract||'')}. Quota del conduttore: ${t.share_pct}%.</span></p>
+    <h3>Canone di locazione</h3>
+    <table><thead><tr><th>Mese</th><th class="n">Quota canone</th><th class="n">Versato</th><th>Saldato il</th></tr></thead><tbody>
+      ${ym.map(x=>`<tr><td>${MES(x.d)} ${year}</td><td class="n">${eur(x.amt)}</td><td class="n">${eur(x.amt-x.left)}</td><td class="d">${x.paidOn?fd(x.paidOn):(x.d>today()?'non ancora scaduto':'da saldare')}</td></tr>`).join('')}
+      <tr><td><b>Totale</b></td><td class="n"><b>${eur(rentDue)}</b></td><td class="n"><b>${eur(rentPaid)}</b></td><td></td></tr></tbody></table>
+    <h3>Spese accessorie (condominio, utenze, TARI)</h3>
+    <table><tbody><tr><td>Quota a carico del conduttore nell'anno</td><td class="n">${eur(speseTot)}</td></tr>
+      <tr><td>Versato per spese nell'anno (oltre al canone)</td><td class="n">${eur(speseVers)}</td></tr></tbody></table>
+    <p class="muted" style="font-size:13px">Le spese della casa sono divise tra i conduttori; un versamento per spese può coprire anche la quota dell'altro conduttore.</p>
+    <h3>Bonifici ricevuti nel ${year}</h3>
+    <table><thead><tr><th>Data</th><th class="n">Importo</th><th class="n">di cui canone</th><th class="n">di cui spese</th></tr></thead><tbody>
+      ${yp.map(p=>`<tr><td class="d">${fd(p.d)}</td><td class="n">${eur(p.tot)}</td><td class="n">${eur(p.rent)}</td><td class="n">${eur(p.other)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nessun bonifico.</td></tr>'}
+      <tr><td><b>Totale</b></td><td class="n"><b>${eur(yp.reduce((s,p)=>s+p.tot,0))}</b></td><td class="n">${eur(yp.reduce((s,p)=>s+p.rent,0))}</td><td class="n">${eur(speseVers)}</td></tr></tbody></table>
+    <p style="margin-top:40px">Il locatore dichiara di aver ricevuto le somme sopra indicate.</p>
+    <p style="margin-top:36px">Firma del locatore ______________________________</p>
+  </div>`;
+  let ov = $('rc-overlay');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'rc-overlay'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="rc-bar no-print"><button class="btn" id="rc-print">Salva PDF / Stampa</button><button class="btn ghost" id="rc-close">Chiudi</button></div>${html}`;
+  ov.hidden = false; document.body.classList.add('rc-open'); window.scrollTo(0,0);
+  $('rc-close').onclick = () => { ov.hidden = true; document.body.classList.remove('rc-open'); };
+  $('rc-print').onclick = () => { const old = document.title; document.title = `Ricevuta ${year} ${t.full_name}`; window.print(); setTimeout(()=>document.title = old, 1000); };
+}
 
 // ---- Notifiche push su questo dispositivo (solo amministratore) ----
 const VAPID = 'BKAiEwC0JDYDS73Wptixu24JrWyjSj77qTV2dGRsRXk-lbwJ4W0P0--n295MSn91a8PPgh2EXhmY3FAZUfi3IF4';
