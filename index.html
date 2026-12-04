@@ -742,6 +742,18 @@ function parseBill(t){
   const low = t.toLowerCase();
   const g = (...res) => { for (const r of res) { const m = t.match(r); if (m) return m; } return null; };
   const r = { category: 'altro', supplier: '' };
+  const tari = t.match(/AVVISO\s+TARI\s+(\d{4}\/\d+)\s+RATA\s+(\d+)/i);
+  if (tari || /\bTARI\b/.test(t) && /pagopa|ricevuta di pagamento/i.test(t)) {
+    r.category = 'tari'; r.supplier = /esatto/i.test(t) ? 'Comune di Trieste (Esatto)' : '';
+    if (tari) { r.external_ref = `tari:${tari[1]}:${tari[2]}`; r.description = `${tari[1].split('/')[0]}, rata ${tari[2]} (avviso ${tari[1]})`; }
+    const imp = g(new RegExp('Importo\\s*:?\\s*(?:€\\s*)?' + AMT), new RegExp(AMT + '\\s*€?\\s*Importo'));
+    const tot = g(new RegExp('Totale\\s*:?\\s*(?:€\\s*)?' + AMT)), com = g(new RegExp('Commissione[^\\d]{0,60}' + AMT));
+    r.amount = imp ? num(imp[1]) : tot ? Math.round((num(tot[1]) - (com ? num(com[1]) : 0)) * 100) / 100 : '';
+    const dd = t.match(/(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4})/i);
+    r.due_date = r.issue_date = dd ? `${dd[3]}-${String(MESI.indexOf(dd[2].toLowerCase())+1).padStart(2,'0')}-${dd[1].padStart(2,'0')}` : '';
+    r.invoice_ref = '';
+    return r;
+  }
   if (low.includes('sorgenia')) { r.supplier = 'Sorgenia'; r.category = /\bkwh\b/i.test(t) ? 'luce' : 'gas'; }
   else if (/acegas|hera s\.?p\.?a|gruppo hera/.test(low)) { r.supplier = 'HERA (AcegasApsAmga)'; r.category = /idric|acquedott|acqua/.test(low) ? 'acqua' : (/\bsmc\b/.test(low) ? 'gas' : 'acqua'); }
   const inv = g(/N\.\s*[Ff]attura(?: elettronica)?\s*:?\s*([A-Z0-9][A-Z0-9\/-]*\d[A-Z0-9\/-]{3,})/, /\b([A-Z0-9]*\d[A-Z0-9\/-]{6,})\s+N\.\s*[Ff]attura/, /[Ff]attura\s+[Nn](?:\.|umero)\s*:?\s*([A-Z0-9][A-Z0-9\/-]*\d[A-Z0-9\/-]{3,})/);
@@ -767,7 +779,8 @@ function parseBill(t){
   return r;
 }
 let billQ = [];
-const matchBill = (b, exps) => exps.find(e => b.invoice_ref && e.invoice_ref === b.invoice_ref)
+const matchBill = (b, exps) => exps.find(e => b.external_ref && e.external_ref === b.external_ref)
+  || exps.find(e => b.invoice_ref && e.invoice_ref === b.invoice_ref)
   || exps.find(e => !e.document_path && e.category === b.category && Math.abs(e.amount - b.amount) < 0.005 && (!b.supplier || (e.supplier||'') === b.supplier) && (!b.invoice_ref || !e.invoice_ref))
   || exps.find(e => !e.document_path && e.category === b.category && b.period_start && e.period_start === b.period_start && e.period_end === b.period_end && (!b.invoice_ref || !e.invoice_ref));
 let billExps = [];
@@ -777,7 +790,7 @@ async function readBills(items){
   $('bill-unlinked').innerHTML = '';
   $('bill-review').innerHTML = '<p class="muted">Lettura dei PDF…</p>';
   $('bill-review').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const { data: exps } = await SB.from('expenses').select('id,category,supplier,amount,due_date,invoice_ref,document_path,period_start,period_end').order('due_date', { ascending: false });
+  const { data: exps } = await SB.from('expenses').select('id,category,supplier,amount,due_date,invoice_ref,external_ref,document_path,period_start,period_end').order('due_date', { ascending: false });
   billExps = exps || [];
   billQ = [];
   for (const it of items) {
@@ -787,12 +800,13 @@ async function readBills(items){
   }
   drawBillQ();
 }
-// PDF già caricati in Documenti → Bollette ma non collegati a nessuna bolletta
+// PDF già caricati in Documenti → Bollette o TARI ma non collegati a nessuna bolletta
+const BILL_FOLDERS = ['Bollette', 'TARI'];
 async function unlinkedBillDocs(){
-  const { data: fo } = await SB.from('document_folders').select('id').eq('name', 'Bollette').maybeSingle();
-  if (!fo) return [];
+  const { data: fos } = await SB.from('document_folders').select('id').in('name', BILL_FOLDERS);
+  if (!fos || !fos.length) return [];
   const [{ data: docs }, { data: linked }] = await Promise.all([
-    SB.from('documents').select('id,title,storage_path').eq('folder_id', fo.id),
+    SB.from('documents').select('id,title,storage_path').in('folder_id', fos.map(f => f.id)),
     SB.from('expenses').select('document_path').not('document_path', 'is', null)]);
   const used = new Set((linked||[]).map(x => x.document_path));
   return (docs||[]).filter(d => !used.has(d.storage_path) && /\.pdf$/i.test(d.storage_path));
@@ -801,7 +815,7 @@ let reviewing = false;
 async function drawUnlinked(){
   if (reviewing) return;
   const list = await unlinkedBillDocs();
-  $('bill-unlinked').innerHTML = list.length ? `<div class="card" style="margin-top:12px"><b>PDF in Documenti → Bollette non ancora collegati (${list.length})</b>
+  $('bill-unlinked').innerHTML = list.length ? `<div class="card" style="margin-top:12px"><b>PDF in Documenti (Bollette, TARI) non ancora collegati (${list.length})</b>
     <p class="muted" style="margin:6px 0">${list.map(d=>esc(d.title)).join(', ')}</p><button class="btn ghost" id="b-link-old">Leggi e collega</button></div>` : '';
   if ($('b-link-old')) $('b-link-old').onclick = async () => {
     $('b-link-old').disabled = true;
@@ -825,7 +839,7 @@ function drawBillQ(){
       : `<p class="muted">Nessun addebito corrispondente ancora: verrà aggiunta come nuova bolletta e divisa 50/50. Quando arriva l'addebito ING si collega da sola.</p>`;
     const cands = billExps.filter(e => (!e.document_path || e.id === m?.id) && ['luce','gas','acqua','tari','altro'].includes(e.category));
     return `<form class="card" data-i="${i}"><b>${esc(q.f.name)}</b>${status}
-      <label>Collega a</label><select name="link"><option value="">Nuova bolletta (da aggiungere)</option>${cands.map(e=>`<option value="${e.id}" ${e.id===m?.id?'selected':''}>${esc((e.category==='acqua'?'Acqua ':e.category==='luce'?'Luce ':e.category+' ')+(e.supplier||''))} · ${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)} · ${eur(e.amount)}</option>`).join('')}</select>
+      <label>Collega a</label><select name="link"><option value="">Nuova bolletta (da aggiungere)</option>${cands.map(e=>`<option value="${e.id}" ${e.id===m?.id?'selected':''}>${esc((e.category==='acqua'?'Acqua ':e.category==='luce'?'Luce ':e.category==='tari'?'TARI ':e.category+' ')+(e.supplier||''))} · ${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)} · ${eur(e.amount)}</option>`).join('')}</select>
       <div class="grid2">
         <div><label>Tipo</label><select name="category">${sel(b.category, [['luce','Luce'],['acqua','Acqua'],['gas','Gas'],['tari','TARI'],['altro','Altro']])}</select></div>
         <div><label>Fornitore</label><input name="supplier" value="${esc(b.supplier)}"></div>
@@ -852,7 +866,7 @@ $('bill-review').onsubmit = async e => {
   if (!(amt > 0)) return setMsg(msg, 'Importo non valido.');
   q.match = v.link ? billExps.find(x => x.id === v.link) : null;
   btn.disabled = true; setMsg(msg, 'Salvataggio…', true);
-  const { data: fo } = await SB.from('document_folders').select('id').eq('name', 'Bollette').maybeSingle();
+  const { data: fo } = await SB.from('document_folders').select('id').eq('name', v.category === 'tari' ? 'TARI' : 'Bollette').maybeSingle();
   const path = q.existing ? q.existing.path : `${fo ? fo.id : 'bollette'}/${Date.now()}-${crypto.randomUUID().slice(0,8)}.pdf`;
   if (!q.existing) {
     const up = await SB.storage.from('documenti').upload(path, q.f, { contentType: 'application/pdf' });
@@ -863,7 +877,7 @@ $('bill-review').onsubmit = async e => {
   const ref = v.invoice_ref.trim() || null;
   let res;
   if (q.match) res = await SB.from('expenses').update({ document_path: path, issue_date: v.issue_date || null, ...per, ...cons, ...(ref && !q.match.invoice_ref ? { invoice_ref: ref } : {}) }).eq('id', q.match.id);
-  else res = await SB.from('expenses').insert({ category: v.category, supplier: v.supplier || null, amount: amt, issue_date: v.issue_date || null, due_date: v.due_date, source: 'pdf', document_path: path, invoice_ref: ref, ...per, ...cons });
+  else res = await SB.from('expenses').insert({ category: v.category, supplier: v.supplier || null, amount: amt, issue_date: v.issue_date || null, due_date: v.due_date, source: 'pdf', document_path: path, invoice_ref: ref, ...(q.b.external_ref && v.category === 'tari' ? { external_ref: q.b.external_ref, description: q.b.description } : {}), ...per, ...cons });
   if (res.error) { btn.disabled = false; if (!q.existing) await SB.storage.from('documenti').remove([path]);
     return setMsg(msg, res.error.code === '23505' ? 'Questa fattura è già presente.' : 'Errore: ' + res.error.message); }
   const label = `${{luce:'Luce',acqua:'Acqua',gas:'Gas',tari:'TARI',altro:''}[v.category]} ${v.supplier}`.trim();
@@ -886,7 +900,7 @@ $('f-exp').onsubmit = async e => {
     period_start: from && to ? from : null, period_end: from && to ? to : null, issue_date: today(), due_date: $('e-due').value, document_path: path, source: f ? 'pdf' : 'manuale' });
   if (error) return setMsg(m, 'Errore: ' + error.message);
   if (path) {
-    const fname = $('e-cat').value === 'condominio' ? 'Spese condominiali' : 'Bollette';
+    const fname = $('e-cat').value === 'condominio' ? 'Spese condominiali' : $('e-cat').value === 'tari' ? 'TARI' : 'Bollette';
     const { data: fo } = await SB.from('document_folders').select('id').eq('name', fname).maybeSingle();
     if (fo) await SB.from('documents').insert({ folder_id: fo.id, title: `${$('e-cat').selectedOptions[0].text} ${$('e-sup').value || ''} – ${eur(amt)}`.trim(), storage_path: path, size_bytes: f.size, doc_date: $('e-due').value || null });
   }
@@ -959,7 +973,7 @@ $('f-doc').onsubmit = async e => {
     ok++;
   }
   setMsg(m, `Caricati ${ok} file.`, ok === files.length); e.target.reset(); openFolder(curFolder, $('doc-title').textContent);
-  if ($('doc-title').textContent === 'Bollette' && fresh.length) readBills(fresh);
+  if (BILL_FOLDERS.includes($('doc-title').textContent) && fresh.length) readBills(fresh);
 };
 $('f-folder').onsubmit = async e => {
   e.preventDefault(); const name = $('fo-name').value.trim(); if (!name) return;
