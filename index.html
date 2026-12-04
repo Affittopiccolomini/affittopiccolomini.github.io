@@ -592,6 +592,10 @@ async function openReceipt(tid, year){
   const spese = (ch||[]).filter(c => c.kind !== 'affitto' && c.due_date.startsWith(year));
   const speseTot = spese.reduce((s,c)=>s+Number(c.amount),0), speseVers = yp.reduce((s,p)=>s+p.other,0);
   const MES = m => MESI[+m.slice(5,7)-1];
+  const diff = r2(speseVers - speseTot);
+  const diffRow = Math.abs(diff) < 0.01 ? `<tr><td><b>Quota versata per intero</b></td><td class="n"><b>${eur(0)}</b></td></tr>`
+    : diff > 0 ? `<tr><td><b>Versato oltre la propria quota</b><div class="muted" style="font-size:12px">copre parte della quota dell'altro conduttore</div></td><td class="n"><b>${eur(diff)}</b></td></tr>`
+    : `<tr><td><b>Quota non ancora versata</b><div class="muted" style="font-size:12px">da versare, oppure già coperta dall'altro conduttore</div></td><td class="n"><b>${eur(-diff)}</b></td></tr>`;
   const html = `<div class="rc-doc">
     <div class="row"><h1 style="font-size:26px">Ricevuta riepilogativa ${year}</h1><span class="muted">emessa il ${fd(today())}</span></div>
     <p><b>Locatore:</b> ${esc(settings.payee||'')}<br><b>Conduttore:</b> ${esc(t.full_name)}<br><b>Immobile:</b> ${esc(settings.address||'')}<br><span class="muted">${esc(settings.contract||'')}. Quota del conduttore: ${t.share_pct}%.</span></p>
@@ -600,9 +604,10 @@ async function openReceipt(tid, year){
       ${ym.map(x=>`<tr><td>${MES(x.d)} ${year}</td><td class="n">${eur(x.amt)}</td><td class="n">${eur(x.amt-x.left)}</td><td class="d">${x.paidOn?fd(x.paidOn):(x.d>today()?'non ancora scaduto':'da saldare')}</td></tr>`).join('')}
       <tr><td><b>Totale</b></td><td class="n"><b>${eur(rentDue)}</b></td><td class="n"><b>${eur(rentPaid)}</b></td><td></td></tr></tbody></table>
     <h3>Spese accessorie (condominio, utenze, TARI)</h3>
-    <table><tbody><tr><td>Quota a carico del conduttore nell'anno</td><td class="n">${eur(speseTot)}</td></tr>
-      <tr><td>Versato per spese nell'anno (oltre al canone)</td><td class="n">${eur(speseVers)}</td></tr></tbody></table>
-    <p class="muted" style="font-size:13px">Le spese della casa sono divise tra i conduttori; un versamento per spese può coprire anche la quota dell'altro conduttore.</p>
+    <table><tbody><tr><td>Quota a carico del conduttore<div class="muted" style="font-size:12px">${t.share_pct}% di tutte le spese comuni addebitate nel ${year}, comprese quelle non ancora scadute</div></td><td class="n">${eur(speseTot)}</td></tr>
+      <tr><td>Versato per spese<div class="muted" style="font-size:12px">quanto il conduttore ha pagato nel ${year} oltre al canone</div></td><td class="n">${eur(speseVers)}</td></tr>
+      ${diffRow}</tbody></table>
+    <p class="muted" style="font-size:13px">Le spese della casa sono divise tra i conduttori: un versamento oltre la propria quota copre la parte dell'altro conduttore, mentre una quota non versata può essere stata pagata dall'altro.</p>
     <h3>Bonifici ricevuti nel ${year}</h3>
     <table><thead><tr><th>Data</th><th class="n">Importo</th><th class="n">di cui canone</th><th class="n">di cui spese</th></tr></thead><tbody>
       ${yp.map(p=>`<tr><td class="d">${fd(p.d)}</td><td class="n">${eur(p.tot)}</td><td class="n">${eur(p.rent)}</td><td class="n">${eur(p.other)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nessun bonifico.</td></tr>'}
