@@ -154,6 +154,7 @@ body.rc-open > *:not(#rc-overlay){display:none}
         <div id="bills"></div>
         <h2 style="margin-top:24px">Come pagare</h2>
         <p class="muted" id="howpay">Bonifico ad <span id="payee">…</span> entro il 7 di ogni mese, IBAN <span id="iban" style="font-variant-numeric:tabular-nums">…</span>. Puoi pagare tutto insieme: ogni bonifico scala il saldo della casa.</p>
+        <p class="muted" id="deposit" hidden></p>
         <div id="receipt-box" hidden></div>
       </div>
     </div>
@@ -326,7 +327,7 @@ async function load(session){
   const uname = session.user.email.split('@')[0];
   $('who').textContent = isAdmin ? `Amministratore · ${uname}` : `${tenants.map(t=>t.full_name).join(' e ')} · accesso di ${uname}`;
   tabsUI();
-  SB.from('app_settings').select('key,value').then(({ data }) => { for (const r of data||[]) { settings[r.key] = r.value; if ($(r.key)) $(r.key).textContent = r.value; } });
+  SB.from('app_settings').select('key,value').then(({ data }) => { for (const r of data||[]) { settings[r.key] = r.value; if ($(r.key)) { $(r.key).textContent = r.value; $(r.key).hidden = false; } } });
   receiptUI();
   if (isAdmin){
     ({ data: rules } = await SB.from('supplier_rules').select('*')); rules = rules || [];
