@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5b6168,#9fb0a7);--line:light-dark(#e3e6e8,#1d2e25);--green:light-dark(#00a862,#2fd08a);--mist:light-dark(#eafaf2,#0d2419);--red:light-dark(#d0342c,#ff6b5f);--panel:light-dark(#f6f8f7,#0c1b13)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5b6168,#9fb0a7);--line:light-dark(#e3e6e8,#1d2e25);--green:light-dark(#00a862,#2fd08a);--mist:light-dark(#eafaf2,#0d2419);--red:light-dark(#d0342c,#ff6b5f);--amber:light-dark(#a35f00,#f0b44c);--panel:light-dark(#f6f8f7,#0c1b13)}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -76,6 +76,10 @@ a{color:inherit}
 .card.bill{border-left:4px solid var(--line)}
 .card.bill.paid{border-left-color:var(--green)}
 .card.bill.unpaid{border-left-color:var(--red)}
+.bill-rep{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.card.bill.pending{border-left-color:var(--amber);background:color-mix(in srgb,var(--amber) 7%,var(--panel))}
+.pending .bill-st{color:var(--amber)}
+.btn.small{min-height:36px;padding:7px 12px;font-size:14px;margin:4px 0 2px}
 .bill-st{font-size:13px;font-weight:600;margin:2px 0 4px}
 .paid .bill-st{color:var(--green)}
 .unpaid .bill-st{color:var(--red)}
@@ -247,7 +251,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const fd = s => s ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : '';
 const today = () => { const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
 const num = s => Number(String(s).replace(/\./g,'').replace(',','.'));
-let isAdmin = false, tenants = [], rules = [], billState = {};
+let isAdmin = false, tenants = [], rules = [], billState = {}, reports = [], myTenant = null;
 
 function setMsg(el, text, ok){ el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
 
@@ -307,6 +311,7 @@ function tabsUI(){
 
 async function load(session){
   const { data: adm } = await SB.rpc('is_admin'); isAdmin = !!adm;
+  if (!isAdmin) ({ data: myTenant } = await SB.rpc('my_tenant_id'));
   ({ data: tenants } = await SB.from('tenants').select('id,full_name,bank_match_terms,share_pct').order('created_at'));
   tenants = tenants || [];
   const uname = session.user.email.split('@')[0];
@@ -322,11 +327,12 @@ async function load(session){
 }
 
 async function render(){
-  const [{ data: led }, { data: exps }] = await Promise.all([
+  const [{ data: led }, { data: reps }, { data: exps }] = await Promise.all([
     SB.from('household_ledger').select('*').order('data').order('descrizione'),
+    SB.from('payment_reports').select('id,expense_id,tenant_id,user_id,created_at').order('created_at'),
     SB.from('expenses').select('id,category,supplier,amount,due_date,issue_date,period_start,period_end,document_path,source,consumption,consumption_unit,invoice_ref').order('due_date',{ascending:false})
   ]);
-  const rows = led || []; const t = today();
+  const rows = led || []; const t = today(); reports = reps || [];
   // ricalcolo saldo progressivo in ordine stabile
   let bal = 0; rows.forEach(r => { bal += Number(r.addebito||0) - Number(r.accredito||0); r.s = bal; });
   const dueToDate = rows.filter(r=>r.data<=t).reduce((s,r)=>s+Number(r.addebito||0),0);
@@ -347,13 +353,14 @@ async function render(){
   const bills = (exps||[]).filter(e=>!(e.category==='condominio' && e.source==='manuale' && !e.document_path)).slice(0,12);
   const st = e => { const i = billState[e.id];
     if (i && i.left <= 0.004) return ['paid', 'Pagata'];
+    if (reports.some(r => r.expense_id === e.id)) return ['pending', 'In verifica: pagamento segnalato'];
     if (i) return ['unpaid', i.left < i.amt - 0.004 ? `Da pagare: mancano ${eur(i.left)}` : 'Da pagare'];
     return ['unpaid', e.due_date > t ? `Da pagare entro il ${fd(e.due_date)}` : 'Da pagare']; };
   $('bills').innerHTML = bills.map(e=>{ const [cls, txt] = st(e); return `<div class="card bill ${cls}${e.document_path?' doc':''}" ${e.document_path?`data-doc="${esc(e.document_path)}" role="link" tabindex="0" title="Apri il PDF della bolletta"`:''}><div class="row"><b>${labels[e.category]} ${esc(e.supplier||'')}</b><span class="n">${eur(e.amount)}</span></div>
     <div class="bill-st">${txt}</div>
     <div class="row muted"><span>${e.period_start?periodLabel(e):'addebito del '+fd(e.issue_date||e.due_date)}</span><span>a testa ${eur(e.amount/2)}</span></div>
     ${e.consumption?`<div class="row muted"><span>Consumo ${qty(e.consumption)} ${unitLabel(e.consumption_unit)}</span><span>${eur4(e.amount/e.consumption)}/${unitLabel(e.consumption_unit)}</span></div>`:''}
-    ${e.document_path?`<div class="open-pdf">Apri PDF →</div>`:''}</div>`; }).join('') || '<p class="muted">Nessuna bolletta.</p>';
+    ${e.document_path?`<div class="open-pdf">Apri PDF →</div>`:''}${repLine(e, cls)}</div>`; }).join('') || '<p class="muted">Nessuna bolletta.</p>';
   renderConsumi(exps||[]);
   if (isAdmin) renderNotif(exps||[]);
 }
@@ -464,7 +471,25 @@ async function renderSplit(t){
 }
 
 $('bills').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.doc) e.target.click(); };
+const tName = id => tenants.find(x => x.id === id)?.full_name.split(' ')[0] || 'Un inquilino';
+function repLine(e, cls){
+  if (cls === 'paid') return '';
+  const rs = reports.filter(r => r.expense_id === e.id), mine = rs.find(r => r.tenant_id === myTenant);
+  const info = rs.map(r => `<div class="bill-rep">${esc(tName(r.tenant_id))} l'ha segnalata pagata il ${fd(r.created_at.slice(0,10))}. Diventa verde quando il bonifico compare nell'estratto conto.</div>`).join('');
+  const btn = isAdmin || !myTenant ? '' : mine
+    ? `<button class="btn ghost small" data-unreport="${mine.id}">Annulla segnalazione</button>`
+    : `<button class="btn ghost small" data-report="${e.id}">Ho pagato</button>`;
+  return info + btn;
+}
 $('bills').onclick = async e => {
+  const rp = e.target.dataset.report, un = e.target.dataset.unreport;
+  if (rp || un) {
+    e.stopPropagation(); e.target.disabled = true;
+    const { error } = rp ? await SB.from('payment_reports').insert({ expense_id: rp, tenant_id: myTenant })
+                         : await SB.from('payment_reports').delete().eq('id', un);
+    if (error) { e.target.disabled = false; e.target.textContent = 'Errore, riprova'; return; }
+    return render();
+  }
   const p = e.target.closest('[data-doc]')?.dataset.doc; if(!p) return;
   const { data } = await SB.storage.from('documenti').createSignedUrl(p, 300);
   if (data?.signedUrl) location.href = data.signedUrl;
@@ -576,11 +601,17 @@ async function renderNotif(exps){
   const card = n => `<div class="card notif ${n.done_at?'done':''}"><div class="row"><b>${esc(n.title)}</b><span class="muted">${mese(n.month)}</span></div>
     <p class="muted" style="margin:6px 0">${esc(n.body||'')}</p>
     ${n.done_at ? `<span class="muted">Fatto il ${fd(n.done_at.slice(0,10))}</span>` : `<button class="btn ghost" data-done="${n.id}">Segna come fatto</button>`}</div>`;
-  $('notif').innerHTML = (open.length ? open.map(card).join('') : '<p class="msg ok">Nessun promemoria aperto. Il prossimo arriva il 2 del mese.</p>')
+  const byId = Object.fromEntries(exps.map(e => [e.id, e]));
+  const isPaid = id => { const i = billState[id]; return i && i.left <= 0.004; };
+  const pend = reports.filter(r => byId[r.expense_id] && !isPaid(r.expense_id)), conf = reports.filter(r => byId[r.expense_id] && isPaid(r.expense_id)).slice(-10);
+  const repRow = r => { const e = byId[r.expense_id]; return `<tr><td><b>${esc(tName(r.tenant_id))}</b> · ${esc(({luce:'Luce',acqua:'Acqua',gas:'Gas',tari:'TARI',condominio:'Condominio',altro:''})[e.category]+' '+(e.supplier||''))}<div class="muted">${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)} · segnalato il ${fd(r.created_at.slice(0,10))}</div></td><td class="n">${eur(e.amount)}<div>${isPaid(r.expense_id)?'<span class="tag" style="color:var(--green)">confermato</span>':'<span class="tag" style="color:var(--amber)">da verificare</span>'}</div></td></tr>`; };
+  $('notif').innerHTML = (pend.length ? `<div class="card notif" style="border-left-color:var(--amber)"><b>Pagamenti segnalati dagli inquilini (${pend.length})</b><p class="muted" style="margin:6px 0">Restano da pagare finché non carichi l'Excel ING che contiene il bonifico.</p><table><tbody>${pend.map(repRow).join('')}</tbody></table></div>` : '')
+    + (open.length ? open.map(card).join('') : '<p class="msg ok">Nessun promemoria aperto. Il prossimo arriva il 2 del mese.</p>')
     + (noPdf.length ? `<div class="card"><b>Bollette senza PDF (${noPdf.length})</b><p class="muted" style="margin:6px 0">Caricandole in Gestione → Carica bolletta PDF si collegano da sole e compaiono nei consumi.</p>
         <table><tbody>${noPdf.map(e=>`<tr><td>${esc((e.category==='acqua'?'Acqua ':'Luce ')+(e.supplier||''))}<div class="muted">${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)}</div></td><td class="n">${eur(e.amount)}</td></tr>`).join('')}</tbody></table></div>` : '')
+    + (conf.length ? `<details><summary>Segnalazioni confermate</summary><table><tbody>${conf.map(repRow).join('')}</tbody></table></details>` : '')
     + (done.length ? `<details><summary>Già fatti</summary>${done.map(card).join('')}</details>` : '');
-  $('nbadge').hidden = !open.length; $('nbadge').textContent = open.length;
+  const nb = open.length + pend.length; $('nbadge').hidden = !nb; $('nbadge').textContent = nb;
 }
 $('notif').onclick = async e => {
   const id = e.target.dataset.done; if (!id) return;
