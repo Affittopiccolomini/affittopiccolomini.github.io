@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Casa Piccolomini 8</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#00a862">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Casa">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5b6168,#9fb0a7);--line:light-dark(#e3e6e8,#1d2e25);--green:light-dark(#00a862,#2fd08a);--mist:light-dark(#eafaf2,#0d2419);--red:light-dark(#d0342c,#ff6b5f);--panel:light-dark(#f6f8f7,#0c1b13)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}
+h2{font-size:21px;margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px}
+.sub,.muted{color:var(--mute)}
+.sub{margin:6px 0 0}
+.muted{font-size:14px}
+.hero{background:var(--mist)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:18px 32px}
+.fig-n{font-weight:700;font-size:clamp(28px,3.6vw,40px);white-space:nowrap}
+.fig-n.due{color:var(--red)}
+.fig-n.ok{color:var(--green)}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
+tr.pay td{color:var(--green)}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:var(--panel)}
+.row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select{font:16px Inter,sans-serif;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0 12px}
+.btn{font:600 15px Inter,sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:11px 16px;min-height:44px;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs button{white-space:nowrap;flex:none}
+.tabs button{font:600 14px Inter,sans-serif;border:0;background:none;color:var(--ink);padding:9px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.msg{font-size:14px;margin-top:8px}
+.msg.err{color:var(--red)}
+.msg.ok{color:var(--green)}
+.login{max-width:380px;margin:12vh auto 0}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.tag.due{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+details summary{cursor:pointer;font-weight:600;margin:10px 0}
+a{color:inherit}
+.folder{text-align:left;font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:16px;cursor:pointer;min-height:84px}
+.folder b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:19px}
+.folder:hover{border-color:var(--ink)}
+.bar{height:8px;border-radius:4px;background:var(--green);min-width:2px}
+.cons td{vertical-align:middle}
+.notif{border-left:4px solid var(--green)}
+.notif.done{border-left-color:var(--line);opacity:.7}
+#bill-review form>b{word-break:break-all}
+.row.item{flex-wrap:nowrap;align-items:flex-start;margin:6px 0}
+.row.item>span:first-child{flex:1 1 0;min-width:0}
+.row.item>span:last-child{flex:none}
+@media(max-width:600px){.top .row{flex-wrap:nowrap;width:100%}.top .tabs{flex:1;min-width:0}}
+.card.bill{border-left:4px solid var(--line)}
+.card.bill.paid{border-left-color:var(--green)}
+.card.bill.unpaid{border-left-color:var(--red)}
+.bill-st{font-size:13px;font-weight:600;margin:2px 0 4px}
+.paid .bill-st{color:var(--green)}
+.unpaid .bill-st{color:var(--red)}
+.card.doc{cursor:pointer}
+.card.doc:hover{border-color:var(--green)}
+.open-pdf{margin-top:8px;font-weight:600;font-size:14px;color:var(--green)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;line-height:18px;text-align:center}
+@media(max-width:600px){.bal{display:none}table{font-size:14px}td,th{padding:8px 4px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<section class="band" id="v-login" hidden>
+  <form class="login" id="f-login">
+    <h1>Casa Piccolomini 8</h1>
+    <p class="sub">Accedi per vedere la situazione dell'affitto.</p>
+    <label for="l-user">Nome utente o email</label><input id="l-user" autocomplete="username" autocapitalize="none" required>
+    <label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required>
+    <p><button class="btn" style="width:100%">Entra</button></p>
+    <div class="msg err" id="l-msg"></div>
+  </form>
+</section>
+
+<section class="band" id="v-mfa" hidden>
+  <form class="login" id="f-mfa">
+    <h1>Verifica in due passaggi</h1>
+    <div id="mfa-setup" hidden>
+      <p class="sub">Apri un'app di autenticazione (Google Authenticator, Microsoft Authenticator o simili), aggiungi un account e inquadra questo codice QR.</p>
+      <div id="mfa-qr" style="background:#fff;padding:12px;border-radius:10px;width:220px;margin:12px 0"></div>
+      <p class="muted">Se non puoi inquadrarlo, inserisci a mano questa chiave: <b id="mfa-secret" style="overflow-wrap:anywhere"></b></p>
+    </div>
+    <p class="sub" id="mfa-ask">Inserisci il codice a 6 cifre della tua app di autenticazione.</p>
+    <label for="mfa-code">Codice</label><input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+    <p><button class="btn" style="width:100%">Verifica</button></p>
+    <p><button type="button" class="btn ghost" style="width:100%" id="mfa-out">Esci</button></p>
+    <div class="msg err" id="mfa-msg"></div>
+  </form>
+</section>
+
+<div id="v-app" hidden>
+  <section class="band">
+    <div class="wrap top">
+      <div><h1>Casa Piccolomini 8</h1><p class="sub" id="who"></p></div>
+      <div class="row">
+        <div class="tabs" id="tabs"></div>
+        <button class="btn ghost" id="b-out">Esci</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="band hero" data-tab="conto"><div class="wrap figs" id="figs"></div></section>
+
+  <section class="band" data-tab="conto">
+    <div class="wrap cols">
+      <div>
+        <h2>Estratto conto della casa</h2>
+        <div class="scroll"><table><thead><tr><th>Data</th><th>Voce</th><th class="n">Importo</th></tr></thead><tbody id="ledger"></tbody></table></div>
+        <details><summary>Movimenti precedenti</summary><div class="scroll"><table><tbody id="ledger-old"></tbody></table></div></details>
+      </div>
+      <div>
+        <h2>Bollette e spese</h2>
+        <div id="bills"></div>
+        <h2 style="margin-top:24px">Come pagare</h2>
+        <p class="muted" id="howpay">Bonifico ad <span id="payee">…</span> entro il 7 di ogni mese, IBAN <span id="iban" style="font-variant-numeric:tabular-nums">…</span>. Puoi pagare tutto insieme: ogni bonifico scala il saldo della casa.</p>
+      </div>
+    </div>
+    <div class="wrap" style="margin-top:28px">
+      <h2>Consumi</h2>
+      <div id="consumi" class="cols"></div>
+    </div>
+  </section>
+
+  <section class="band" data-tab="gestione" hidden>
+    <div class="wrap cols">
+      <div>
+        <h2>Carica bolletta PDF</h2>
+        <p class="muted">Carica il PDF della bolletta (Sorgenia, AcegasApsAmga…). L'app legge numero fattura, importo, periodo e consumi, la collega all'addebito ING corrispondente e la mette in Documenti → Bollette.</p>
+        <input type="file" id="bill-pdf" accept="application/pdf" multiple>
+        <div id="bill-unlinked"></div>
+        <div id="bill-review"></div>
+        <h2 style="margin-top:28px">Importa movimenti ING</h2>
+        <p class="muted">Carica l'export Excel dei movimenti. Vengono tenuti solo i bonifici degli inquilini e gli addebiti delle bollette; tutto il resto viene scartato e non lascia il tuo computer.</p>
+        <input type="file" id="ing-file" accept=".xls,.xlsx,.csv">
+        <div id="ing-preview"></div>
+        <h2 style="margin-top:28px">Aggiungi spesa</h2>
+        <form id="f-exp" class="card">
+          <div class="grid2">
+            <div><label for="e-cat">Tipo</label><select id="e-cat"><option value="tari">TARI</option><option value="condominio">Condominio</option><option value="luce">Luce</option><option value="gas">Gas</option><option value="acqua">Acqua</option><option value="altro">Altro</option></select></div>
+            <div><label for="e-amt">Importo totale €</label><input id="e-amt" inputmode="decimal" required></div>
+            <div><label for="e-sup">Fornitore / note</label><input id="e-sup" placeholder="es. Comune di Trieste"></div>
+            <div><label for="e-due">Scadenza</label><input id="e-due" type="date" required></div>
+            <div><label for="e-from">Periodo dal</label><input id="e-from" type="date"></div>
+            <div><label for="e-to">al</label><input id="e-to" type="date"></div>
+          </div>
+          <label for="e-pdf">PDF (facoltativo, visibile agli inquilini)</label><input id="e-pdf" type="file" accept="application/pdf">
+          <p><button class="btn">Aggiungi e dividi 50/50</button></p>
+          <div class="msg" id="e-msg"></div>
+        </form>
+      </div>
+      <div>
+        <h2>Registra un pagamento</h2>
+        <form id="f-pay" class="card">
+          <label for="p-ten">Da</label><select id="p-ten"></select>
+          <div class="grid2">
+            <div><label for="p-amt">Importo €</label><input id="p-amt" inputmode="decimal" required></div>
+            <div><label for="p-date">Data</label><input id="p-date" type="date" required></div>
+          </div>
+          <label for="p-note">Note</label><input id="p-note" placeholder="es. contanti">
+          <p><button class="btn">Registra</button></p>
+          <div class="msg" id="p-msg"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-tab="notifiche" hidden>
+    <div class="wrap" style="max-width:760px">
+      <h2>Notifiche</h2>
+      <div id="push-box" class="card"></div>
+      <div id="notif"></div>
+    </div>
+  </section>
+
+  <section class="band" data-tab="documenti" hidden>
+    <div class="wrap">
+      <div class="row" style="margin-bottom:12px"><h2 id="doc-title" style="margin:0">Documenti</h2><button class="btn ghost" id="doc-back" hidden>← Tutte le cartelle</button></div>
+      <div id="doc-folders" class="figs"></div>
+      <div id="doc-list"></div>
+      <form id="f-doc" class="card" hidden style="margin-top:16px">
+        <b>Carica in questa cartella</b>
+        <label for="d-files">File (PDF o immagini, anche più di uno)</label><input id="d-files" type="file" multiple accept="application/pdf,image/*" required>
+        <div class="grid2">
+          <div><label for="d-title">Titolo (facoltativo)</label><input id="d-title" placeholder="se vuoto, il nome del file"></div>
+          <div><label for="d-date">Data del documento</label><input id="d-date" type="date"></div>
+        </div>
+        <p><button class="btn">Carica</button></p>
+        <div class="msg" id="d-msg"></div>
+      </form>
+      <form id="f-folder" class="card" hidden style="margin-top:16px;max-width:420px">
+        <label for="fo-name">Nuova cartella</label><input id="fo-name" required placeholder="es. Verbali di consegna">
+        <p><button class="btn ghost">Crea cartella</button></p>
+        <div class="msg" id="fo-msg"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="band" data-tab="account" hidden>
+    <div class="wrap" style="max-width:420px">
+      <h2>Cambia password</h2>
+      <form id="f-pw" class="card">
+        <label for="pw1">Nuova password</label><input id="pw1" type="password" minlength="8" autocomplete="new-password" required>
+        <label for="pw2">Ripeti</label><input id="pw2" type="password" minlength="8" autocomplete="new-password" required>
+        <p><button class="btn">Salva</button></p>
+        <div class="msg" id="pw-msg"></div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const SB = supabase.createClient('https://dujijmeakpniidvimbhc.supabase.co', 'sb_publishable_ZtUueuizlvUuoX_qcvJAbQ_A6erzABk');
+const DOMAIN = 'casa-piccolomini.app';
+const $ = id => document.getElementById(id);
+const eur = v => Number(v).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' €';
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd = s => s ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : '';
+const today = () => { const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
+const num = s => Number(String(s).replace(/\./g,'').replace(',','.'));
+let isAdmin = false, tenants = [], rules = [], billState = {};
+
+function setMsg(el, text, ok){ el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+let mfaFactor = null;
+async function boot(){
+  const { data:{ session } } = await SB.auth.getSession();
+  $('v-login').hidden = !!session; $('v-app').hidden = true; $('v-mfa').hidden = true;
+  if (!session) return;
+  const { data: admAcc } = await SB.rpc('is_admin_account');
+  if (admAcc) {
+    const { data: aal } = await SB.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== 'aal2') return mfaStart();
+  }
+  $('v-app').hidden = false;
+  await load(session);
+}
+async function mfaStart(){
+  $('v-mfa').hidden = false;
+  const { data } = await SB.auth.mfa.listFactors();
+  const verified = (data?.totp || []).find(f => f.status === 'verified');
+  if (verified) { mfaFactor = verified.id; $('mfa-setup').hidden = true; return; }
+  for (const f of (data?.all || []).filter(f => f.status !== 'verified')) await SB.auth.mfa.unenroll({ factorId: f.id });
+  const { data: en, error } = await SB.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Casa Piccolomini' });
+  if (error) return setMsg($('mfa-msg'), 'Errore: ' + error.message);
+  mfaFactor = en.id; $('mfa-setup').hidden = false;
+  $('mfa-ask').textContent = "Poi inserisci il codice a 6 cifre che compare nell'app.";
+  $('mfa-qr').innerHTML = `<img alt="Codice QR" src="${en.totp.qr_code}" width="196" height="196">`;
+  $('mfa-secret').textContent = en.totp.secret;
+}
+$('f-mfa').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await SB.auth.mfa.challengeAndVerify({ factorId: mfaFactor, code: $('mfa-code').value.trim() });
+  if (error) return setMsg($('mfa-msg'), 'Codice non valido, riprova.');
+  $('mfa-code').value = ''; boot();
+};
+$('mfa-out').onclick = async () => { await SB.auth.signOut(); location.reload(); };
+
+$('f-login').onsubmit = async e => {
+  e.preventDefault();
+  const user = $('l-user').value.trim().toLowerCase();
+  const email = user.includes('@') ? user : `${user}@${DOMAIN}`;
+  const { error } = await SB.auth.signInWithPassword({ email, password: $('l-pass').value });
+  if (error) return setMsg($('l-msg'), 'Nome utente o password non corretti.');
+  boot();
+};
+$('b-out').onclick = async () => { await SB.auth.signOut(); location.reload(); };
+
+function tabsUI(){
+  const tabs = [['conto','Situazione'], ['documenti','Documenti'], ...(isAdmin ? [['gestione','Gestione']] : []), ['notifiche','Notifiche <span class="badge" id="nbadge" hidden></span>'], ['account','Password']];
+  $('tabs').innerHTML = tabs.map(([k,l],i)=>`<button data-k="${k}" aria-pressed="${i===0}">${l}</button>`).join('');
+  $('tabs').onclick = e => { const k = e.target.closest('button')?.dataset.k; if(!k) return;
+    [...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed', b.dataset.k===k));
+    document.querySelectorAll('[data-tab]').forEach(s=>s.hidden = s.dataset.tab!==k); if (k==='documenti') showFolders(); if (k==='notifiche') pushUI(); if (k==='gestione') drawUnlinked(); };
+  const want = new URLSearchParams(location.search).get('tab');
+  if (want && want !== 'conto') $('tabs').querySelector(`[data-k="${want}"]`)?.click();
+}
+
+async function load(session){
+  const { data: adm } = await SB.rpc('is_admin'); isAdmin = !!adm;
+  ({ data: tenants } = await SB.from('tenants').select('id,full_name,bank_match_terms,share_pct').order('created_at'));
+  tenants = tenants || [];
+  const uname = session.user.email.split('@')[0];
+  $('who').textContent = isAdmin ? `Amministratore · ${uname}` : `${tenants.map(t=>t.full_name).join(' e ')} · accesso di ${uname}`;
+  tabsUI();
+  SB.from('app_settings').select('key,value').then(({ data }) => { for (const r of data||[]) if ($(r.key)) $(r.key).textContent = r.value; });
+  if (isAdmin){
+    ({ data: rules } = await SB.from('supplier_rules').select('*')); rules = rules || [];
+    $('p-ten').innerHTML = tenants.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('');
+    $('p-date').value = today();
+  }
+  await render();
+}
+
+async function render(){
+  const [{ data: led }, { data: exps }] = await Promise.all([
+    SB.from('household_ledger').select('*').order('data').order('descrizione'),
+    SB.from('expenses').select('id,category,supplier,amount,due_date,issue_date,period_start,period_end,document_path,source,consumption,consumption_unit,invoice_ref').order('due_date',{ascending:false})
+  ]);
+  const rows = led || []; const t = today();
+  // ricalcolo saldo progressivo in ordine stabile
+  let bal = 0; rows.forEach(r => { bal += Number(r.addebito||0) - Number(r.accredito||0); r.s = bal; });
+  const dueToDate = rows.filter(r=>r.data<=t).reduce((s,r)=>s+Number(r.addebito||0),0);
+  const paid = rows.reduce((s,r)=>s+Number(r.accredito||0),0);
+  const overdue = Math.round((dueToDate - paid)*100)/100;
+  const next = rows.filter(r=>r.data>t && r.addebito).sort((a,b)=>a.data.localeCompare(b.data));
+  const nextAmt = next.filter(r=>r.data===next[0]?.data).reduce((s,r)=>s+Number(r.addebito),0);
+  $('figs').innerHTML = `
+    <div><div class="fig-n ${overdue>0?'due':'ok'}">${eur(Math.abs(overdue))}</div><div class="muted">${overdue>0?'scaduto da pagare':(overdue<0?'a credito':'tutto in regola')}</div></div>
+    <div><div class="fig-n">${next.length?eur(nextAmt):'–'}</div><div class="muted">${next.length?'prossima scadenza '+fd(next[0].data):'nessuna scadenza in arrivo'}</div></div>
+    <div id="split" style="grid-column:1/-1"></div>`;
+  await renderSplit(t);
+  const line = r => `<tr class="${r.accredito?'pay':''}"><td class="d">${fd(r.data)}</td><td>${esc(r.descrizione)}</td><td class="n">${r.accredito?'− '+eur(r.accredito):eur(r.addebito)}</td></tr>`;
+  const rev = rows.slice().reverse();
+  $('ledger').innerHTML = rev.slice(0,14).map(line).join('');
+  $('ledger-old').innerHTML = rev.slice(14).map(line).join('');
+  const labels = {luce:'Luce',gas:'Gas',acqua:'Acqua',tari:'TARI',condominio:'Condominio',altro:'Altro'};
+  const bills = (exps||[]).filter(e=>!(e.category==='condominio' && e.source==='manuale' && !e.document_path)).slice(0,12);
+  const st = e => { const i = billState[e.id];
+    if (i && i.left <= 0.004) return ['paid', 'Pagata'];
+    if (i) return ['unpaid', i.left < i.amt - 0.004 ? `Da pagare: mancano ${eur(i.left)}` : 'Da pagare'];
+    return ['unpaid', e.due_date > t ? `Da pagare entro il ${fd(e.due_date)}` : 'Da pagare']; };
+  $('bills').innerHTML = bills.map(e=>{ const [cls, txt] = st(e); return `<div class="card bill ${cls}${e.document_path?' doc':''}" ${e.document_path?`data-doc="${esc(e.document_path)}" role="link" tabindex="0" title="Apri il PDF della bolletta"`:''}><div class="row"><b>${labels[e.category]} ${esc(e.supplier||'')}</b><span class="n">${eur(e.amount)}</span></div>
+    <div class="bill-st">${txt}</div>
+    <div class="row muted"><span>${e.period_start?periodLabel(e):'addebito del '+fd(e.issue_date||e.due_date)}</span><span>a testa ${eur(e.amount/2)}</span></div>
+    ${e.consumption?`<div class="row muted"><span>Consumo ${qty(e.consumption)} ${unitLabel(e.consumption_unit)}</span><span>${eur4(e.amount/e.consumption)}/${unitLabel(e.consumption_unit)}</span></div>`:''}
+    ${e.document_path?`<div class="open-pdf">Apri PDF →</div>`:''}</div>`; }).join('') || '<p class="muted">Nessuna bolletta.</p>';
+  renderConsumi(exps||[]);
+  if (isAdmin) renderNotif(exps||[]);
+}
+
+// ---- Consumi ----
+const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const qty = v => Number(v).toLocaleString('it-IT',{maximumFractionDigits:1});
+const eur4 = v => Number(v).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:3}) + ' €';
+const unitLabel = u => u === 'm3' ? 'm³' : (u || '');
+function periodLabel(e){
+  if (!e.period_start) return '';
+  const a = e.period_start, b = e.period_end || a;
+  const m1 = +a.slice(5,7)-1, m2 = +b.slice(5,7)-1;
+  const lastDay = new Date(+b.slice(0,4), m2+1, 0).getDate();
+  if (a.slice(8)==='01' && +b.slice(8)===lastDay) {
+    if (a.slice(0,7)===b.slice(0,7)) return `${MESI[m1]} ${a.slice(0,4)}`;
+    return `${MESI[m1]}${a.slice(0,4)!==b.slice(0,4)?' '+a.slice(0,4):''} – ${MESI[m2]} ${b.slice(0,4)}`;
+  }
+  return fd(a) + ' – ' + fd(b);
+}
+function renderConsumi(exps){
+  const cats = [['luce','Energia elettrica'],['acqua','Acqua'],['gas','Gas']];
+  const html = cats.map(([c,title]) => {
+    const rows = exps.filter(e => e.category===c && e.consumption && e.period_start).sort((a,b)=>a.period_start.localeCompare(b.period_start));
+    if (!rows.length) return c==='gas' ? '' : `<div><h3>${title}</h3><p class="muted">Ancora nessun dato: i consumi compaiono quando viene caricato il PDF della bolletta.</p></div>`;
+    const u = unitLabel(rows[0].consumption_unit);
+    const days = e => (new Date(e.period_end||e.period_start) - new Date(e.period_start))/864e5 + 1;
+    const max = Math.max(...rows.map(e => e.consumption/days(e)));
+    const tot = rows.reduce((s,e)=>s+Number(e.consumption),0), cost = rows.reduce((s,e)=>s+Number(e.amount),0);
+    const prevYear = e => rows.find(x => x.period_start === (Number(e.period_start.slice(0,4))-1) + e.period_start.slice(4) && x.period_end === (Number((e.period_end||'').slice(0,4))-1) + (e.period_end||'').slice(4));
+    const last = rows[rows.length-1], py = prevYear(last);
+    const cmp = py ? (() => { const d = Math.round((last.consumption/py.consumption - 1)*100); return `<p class="muted">${periodLabel(last)}: ${d>0?'+':''}${d}% rispetto allo stesso periodo dell'anno prima.</p>`; })() : '';
+    return `<div><h3>${title}</h3>
+      <div class="scroll"><table class="cons"><thead><tr><th>Periodo</th><th class="n">Consumo</th><th style="width:30%"></th><th class="n">Costo</th><th class="n">€/${u}</th></tr></thead><tbody>
+      ${rows.slice().reverse().map(e=>`<tr><td>${periodLabel(e)}</td><td class="n">${qty(e.consumption)} ${u}</td><td><div class="bar" style="width:${Math.round(e.consumption/days(e)/max*100)}%"></div></td><td class="n">${eur(e.amount)}</td><td class="n">${eur4(e.amount/e.consumption)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="muted">Totale ${qty(tot)} ${u} per ${eur(cost)} (in media ${eur4(cost/tot)}/${u}), cioè ${qty(tot/2)} ${u} e ${eur(cost/2)} a testa.</p>${cmp}</div>`;
+  }).join('');
+  $('consumi').innerHTML = html;
+}
+
+// Affitto separato dalle spese: i pagamenti coprono prima l'affitto di chi paga,
+// il resto (e i rimborsi dei fornitori) copre bollette e condominio in ordine di data.
+async function renderSplit(t){
+  const [{ data: ch }, { data: pays }] = await Promise.all([
+    SB.from('charges').select('tenant_id,kind,amount,due_date,description,expense_id').lte('due_date', t),
+    SB.from('payments').select('tenant_id,amount,paid_on').order('paid_on')]);
+  const r2 = v => Math.round(v*100)/100;
+  const isCondo = it => it.desc.startsWith('Condominio');
+  // voci di spesa (bollette e condominio), una per spesa, in ordine di data
+  const items = {};
+  (ch||[]).filter(c=>c.kind!=='affitto').forEach(c => { const k = c.expense_id || c.description;
+    (items[k] ||= { d: c.due_date, desc: c.description, amt: 0 }).amt += Number(c.amount); });
+  billState = items;
+  const list = Object.values(items).sort((a,b)=>a.d.localeCompare(b.d)); list.forEach(i => i.left = r2(i.amt));
+  const condoQ = list.filter(isCondo), billQ = list.filter(i=>!isCondo(i));
+  const fill = (q, amt) => { for (const i of q) { if (amt <= 0) break; const u = Math.min(amt, i.left); i.left = r2(i.left - u); amt = r2(amt - u); } return amt; };
+  // ogni bonifico copre: affitto di chi paga, poi al massimo una rata di condominio, il resto le bollette
+  const rentLeft = {}; tenants.forEach(tt => rentLeft[tt.id] = (ch||[]).filter(c=>c.tenant_id===tt.id && c.kind==='affitto').reduce((s,c)=>s+Number(c.amount),0));
+  const monthly = {}; (ch||[]).filter(c=>c.kind==='affitto').forEach(c => monthly[c.tenant_id] = Math.max(monthly[c.tenant_id]||0, Number(c.amount)));
+  const paidShared = {};
+  let extra = 0;
+  for (const p of (pays||[])) {
+    let amt = Number(p.amount);
+    if (p.tenant_id) {
+      const r = Math.min(amt, rentLeft[p.tenant_id] || 0, monthly[p.tenant_id] || 0); rentLeft[p.tenant_id] = r2((rentLeft[p.tenant_id]||0) - r); amt = r2(amt - r);
+      paidShared[p.tenant_id] = r2((paidShared[p.tenant_id] || 0) + amt);
+      const c = condoQ.find(i=>i.left>0); if (c && amt > 0) { const u = Math.min(amt, c.left); c.left = r2(c.left - u); amt = r2(amt - u); }
+    }
+    extra += fill(billQ, amt);
+  }
+  fill(condoQ, extra);
+  const rent = tenants.map(tt => ({ name: tt.full_name, missing: r2(Math.max(0, rentLeft[tt.id] || 0)) }));
+  const open = list.filter(i => i.left > 0.005);
+  const n = tenants.length || 1;
+  const bills = open.filter(i=>!isCondo(i)), condo = open.filter(isCondo);
+  const sum = a => r2(a.reduce((s,i)=>s+i.left,0));
+  // chi ha pagato bollette e condominio anche per l'altro
+  const between = () => {
+    if (tenants.length < 2) return '';
+    const tot = tenants.reduce((s,tt)=>s+(paidShared[tt.id]||0),0);
+    if (tot <= 0) return '';
+    const rows = tenants.map(tt => ({ name: tt.full_name, paid: r2(paidShared[tt.id]||0), share: r2(tot * Number(tt.share_pct ?? 100/tenants.length) / 100) }));
+    const over = rows.filter(x => x.paid - x.share > 0.5), under = rows.filter(x => x.share - x.paid > 0.5);
+    const msg = over.length && under.length
+      ? over.map(o => `<p style="margin:8px 0 0"><b>${esc(o.name)}</b> ha pagato <b>${eur(o.paid - o.share)}</b> della parte di ${under.map(u=>esc(u.name)).join(' e ')}.</p>`).join('')
+      : '<p class="muted" style="margin:8px 0 0">Ognuno ha pagato la sua parte.</p>';
+    return `<div class="card" style="background:var(--bg)"><b>Tra di voi</b>
+      ${rows.map(x=>`<div class="row muted"><span>${esc(x.name)} ha versato per bollette e condominio</span><span class="n">${eur(x.paid)}</span></div>`).join('')}
+      <div class="row muted"><span>Parte di ciascuno</span><span class="n">${eur(rows[0].share)}</span></div>${msg}</div>`;
+  };
+  const block = (title, list, empty) => { const tot = sum(list); return `
+      <div class="card" style="background:var(--bg)">
+        <div class="row"><b>${title}</b><span class="n" style="font-weight:700;color:${tot>0?'var(--red)':'var(--green)'}">${eur(tot)}</span></div>
+        ${tot>0 ? `<div class="row"><span class="muted">A testa</span><b class="n">${eur(tot/n)}</b></div>
+        <details><summary>${list.length} ${list.length===1?'voce':'voci'}</summary>${list.map(i=>`<div class="row muted item"><span>${esc(i.desc)}</span><span class="n">${eur(i.left)}${i.left<r2(i.amt)?' su '+eur(i.amt):''}</span></div>`).join('')}</details>` : `<div class="muted">${empty}</div>`}
+      </div>`; };
+  $('split').innerHTML = `
+    <div class="figs" style="grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:8px">
+      <div class="card" style="background:var(--bg)">
+        <b>Affitto</b>
+        ${rent.map(x=>`<div class="row"><span>${esc(x.name)}</span><span class="tag ${x.missing>0?'due':''}" ${x.missing>0?'':'style="color:var(--green)"'}>${x.missing>0?'manca '+eur(x.missing):'in regola'}</span></div>`).join('')}
+      </div>
+      ${block('Bollette da rimborsare', bills, 'Tutte rimborsate.')}
+      ${block('Condominio da pagare', condo, 'In regola.')}
+      ${between()}
+    </div>`;
+}
+
+$('bills').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.doc) e.target.click(); };
+$('bills').onclick = async e => {
+  const p = e.target.closest('[data-doc]')?.dataset.doc; if(!p) return;
+  const { data } = await SB.storage.from('documenti').createSignedUrl(p, 300);
+  if (data?.signedUrl) location.href = data.signedUrl;
+};
+
+// ---- Import ING ----
+let pending = [];
+const txId = (desc, d, a) => {
+  const m = desc.match(/Bonifico(?: istantaneo)? N\. (\S+)/) || desc.match(/Rif\. (\S+)/);
+  return m ? m[1] : `${d}|${a}|${desc.slice(0,60)}`;
+};
+$('ing-file').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  const wb = XLSX.read(await f.arrayBuffer(), { cellDates:true });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const aoa = XLSX.utils.sheet_to_json(ws, { header:1, raw:true });
+  const h = aoa.findIndex(r => r.some(c => String(c).toUpperCase().includes('DATA CONTABILE')));
+  if (h < 0) { $('ing-preview').innerHTML = '<p class="msg err">Non riconosco il formato: manca la colonna "DATA CONTABILE".</p>'; return; }
+  const head = Array.from(aoa[h], c=>String(c||'').toUpperCase());
+  const ci = k => head.findIndex(c=>c.includes(k));
+  const [cD, cC, cDesc, cA] = [ci('DATA CONTABILE'), ci('CAUSALE'), ci('DESCRIZIONE'), ci('IMPORTO')];
+  const toIso = v => v instanceof Date ? `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}` : String(v).split('/').reverse().join('-');
+  pending = [];
+  for (const r of aoa.slice(h+1)) {
+    if (!r[cD]) continue;
+    const desc = String(r[cDesc]||''), low = desc.toLowerCase().replace(/\./g,'');
+    const hit = x => low.includes(x.match_term.toLowerCase().replace(/\./g,''));
+    const amt = typeof r[cA]==='number' ? r[cA] : num(r[cA]);
+    const d = toIso(r[cD]);
+    if (amt > 0) {
+      const t = tenants.find(t => (t.bank_match_terms||[]).some(x => low.includes(x.toLowerCase())));
+      const isRefund = rules.some(hit);
+      if (t || isRefund) pending.push({ d, amt, desc, who: t ? t.full_name : 'Rimborso fornitore' });
+    } else if (amt < 0) {
+      const rule = rules.find(hit);
+      if (rule) pending.push({ d, amt, desc, who: 'Bolletta ' + rule.supplier });
+    }
+  }
+  const cp = d => (d.match(/Anagrafica Ordinante (.+?) Note:/)||d.match(/Creditor id\. \S+ (.+?) Id Mandato/)||[])[1] || null;
+  pending.forEach(p => { p.id = txId(p.desc, p.d, p.amt); p.cp = cp(p.desc); p.note = (p.desc.match(/Note: (.*)$/)||[])[1] || null; });
+  const ids = pending.map(p=>p.id);
+  const { data: have } = ids.length ? await SB.from('bank_transactions').select('bank_tx_id').in('bank_tx_id', ids) : { data: [] };
+  const known = new Set((have||[]).map(x=>x.bank_tx_id));
+  pending = pending.filter(p => !known.has(p.id));
+  $('ing-preview').innerHTML = pending.length ? `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Data</th><th>Cosa</th><th class="n">Importo</th></tr></thead><tbody>
+    ${pending.map(p=>`<tr><td class="d">${fd(p.d)}</td><td>${esc(p.who)}</td><td class="n">${eur(p.amt)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted">${(have||[]).length} movimenti erano già presenti e vengono saltati.</p>
+    <button class="btn" id="b-imp">Importa ${pending.length} movimenti</button><div class="msg" id="imp-msg"></div>`
+    : `<p class="msg ok">Nessun movimento nuovo da importare${(have||[]).length?` (${(have||[]).length} già presenti)`:''}.</p>`;
+  const b = $('b-imp'); if (b) b.onclick = async () => {
+    b.disabled = true;
+    const { error } = await SB.from('bank_transactions').insert(pending.map(p => ({ bank_tx_id: p.id, booked_on: p.d, amount: p.amt, counterparty: p.cp, description: p.who + (p.note ? ' – ' + p.note : ''), source: 'csv' })));
+    if (error) { b.disabled = false; return setMsg($('imp-msg'), 'Errore: ' + error.message); }
+    setMsg($('imp-msg'), `Importati ${pending.length} movimenti.`, true); pending = []; $('ing-file').value = ''; render();
+  };
+};
+
+// ---- Notifiche push su questo dispositivo (solo amministratore) ----
+const VAPID = 'BKAiEwC0JDYDS73Wptixu24JrWyjSj77qTV2dGRsRXk-lbwJ4W0P0--n295MSn91a8PPgh2EXhmY3FAZUfi3IF4';
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+async function pushUI(){
+  const box = $('push-box');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    box.innerHTML = isIOS && !standalone
+      ? `<b>Notifiche su iPhone</b><p class="muted" style="margin:6px 0">Prima aggiungi l'app alla schermata Home (in Safari: Condividi → Aggiungi alla schermata Home), poi aprila dall'icona e torna qui per attivarle.</p>`
+      : `<b>Notifiche</b><p class="muted" style="margin:6px 0">Questo browser non supporta le notifiche. Prova con Chrome, Edge, Firefox o con l'app installata.</p>`;
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  const on = sub && Notification.permission === 'granted';
+  box.innerHTML = Notification.permission === 'denied'
+    ? `<b>Notifiche bloccate</b><p class="muted" style="margin:6px 0">Le hai bloccate per questo sito: riattivale dalle impostazioni del browser o del telefono, poi ricarica la pagina.</p>`
+    : `<div class="row"><b>Notifiche su questo dispositivo</b><span class="tag ${on?'':'due'}" style="${on?'background:var(--mist);color:var(--green)':''}">${on?'attive':'spente'}</span></div>
+       <p class="muted" style="margin:6px 0">${isAdmin ? "Il 2 di ogni mese ti arriva un avviso per caricare l'Excel ING e le bollette, anche ad app chiusa." : 'Ti arriva un avviso, anche ad app chiusa, quando viene caricato un documento, registrato un pagamento o aggiunta una spesa da dividere.'} Attivale su ogni telefono o computer dove le vuoi.</p>
+       <div class="row" style="justify-content:flex-start">${on
+         ? `<button class="btn ghost" id="push-test">Invia una prova</button><button class="btn ghost" id="push-off">Disattiva qui</button>`
+         : `<button class="btn" id="push-on">Attiva notifiche</button>`}</div><div class="msg" id="push-msg"></div>`;
+  const msg = t => setMsg($('push-msg'), t[0], t[1]);
+  if ($('push-on')) $('push-on').onclick = async () => {
+    try {
+      if (await Notification.requestPermission() !== 'granted') return pushUI();
+      const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+      const j = s.toJSON();
+      const { error } = await SB.from('push_subscriptions').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device: navigator.userAgent.slice(0,200) }, { onConflict: 'endpoint' });
+      if (error) { await s.unsubscribe(); throw error; }
+      await pushUI(); msg(['Attivate. Premi "Invia una prova" per controllare.', true]);
+    } catch (x) { msg(['Non sono riuscito ad attivarle: ' + (x.message || x), false]); }
+  };
+  if ($('push-off')) $('push-off').onclick = async () => {
+    await SB.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    await sub.unsubscribe(); pushUI();
+  };
+  if ($('push-test')) $('push-test').onclick = async () => {
+    const { data, error } = await SB.functions.invoke('push-admin', { body: { title: 'Casa Piccolomini 8', body: 'Prova riuscita: le notifiche arrivano su questo dispositivo.', tag: 'prova' } });
+    if (error) return msg(['Errore nell\'invio: ' + error.message, false]);
+    msg([data.sent ? `Inviata a ${data.sent} ${data.sent===1?'dispositivo':'dispositivi'}: dovrebbe arrivare tra pochi secondi.` : 'Nessun dispositivo raggiunto: disattiva e riattiva.', !!data.sent]);
+  };
+}
+
+// ---- Notifiche (solo amministratore) ----
+async function renderNotif(exps){
+  const { data } = await SB.from('admin_notifications').select('*').order('month',{ascending:false}).order('kind');
+  const open = (data||[]).filter(n=>!n.done_at), done = (data||[]).filter(n=>n.done_at).slice(0,12);
+  const noPdf = exps.filter(e => ['luce','gas','acqua'].includes(e.category) && !e.document_path && e.due_date >= '2026-01-01');
+  const mese = m => MESI[+m.slice(5,7)-1] + ' ' + m.slice(0,4);
+  const card = n => `<div class="card notif ${n.done_at?'done':''}"><div class="row"><b>${esc(n.title)}</b><span class="muted">${mese(n.month)}</span></div>
+    <p class="muted" style="margin:6px 0">${esc(n.body||'')}</p>
+    ${n.done_at ? `<span class="muted">Fatto il ${fd(n.done_at.slice(0,10))}</span>` : `<button class="btn ghost" data-done="${n.id}">Segna come fatto</button>`}</div>`;
+  $('notif').innerHTML = (open.length ? open.map(card).join('') : '<p class="msg ok">Nessun promemoria aperto. Il prossimo arriva il 2 del mese.</p>')
+    + (noPdf.length ? `<div class="card"><b>Bollette senza PDF (${noPdf.length})</b><p class="muted" style="margin:6px 0">Caricandole in Gestione → Carica bolletta PDF si collegano da sole e compaiono nei consumi.</p>
+        <table><tbody>${noPdf.map(e=>`<tr><td>${esc((e.category==='acqua'?'Acqua ':'Luce ')+(e.supplier||''))}<div class="muted">${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)}</div></td><td class="n">${eur(e.amount)}</td></tr>`).join('')}</tbody></table></div>` : '')
+    + (done.length ? `<details><summary>Già fatti</summary>${done.map(card).join('')}</details>` : '');
+  $('nbadge').hidden = !open.length; $('nbadge').textContent = open.length;
+}
+$('notif').onclick = async e => {
+  const id = e.target.dataset.done; if (!id) return;
+  e.target.disabled = true;
+  await SB.from('admin_notifications').update({ done_at: new Date().toISOString() }).eq('id', id);
+  render();
+};
+
+// ---- Bolletta PDF: lettura automatica e collegamento ----
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfReady = null;
+const pdfLib = () => pdfReady ||= new Promise((ok, ko) => {
+  const sc = document.createElement('script'); sc.src = PDFJS + 'pdf.min.js';
+  sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(pdfjsLib); };
+  sc.onerror = () => { pdfReady = null; ko(new Error('lettore PDF non disponibile')); };
+  document.head.appendChild(sc);
+});
+async function pdfText(file){
+  const lib = await pdfLib();
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  let t = '';
+  for (let i = 1; i <= Math.min(doc.numPages, 4); i++) {
+    const c = await (await doc.getPage(i)).getTextContent();
+    t += c.items.map(x => x.str + (x.hasEOL ? '\n' : ' ')).join('') + '\n';
+  }
+  return t.replace(/[ \t]+/g, ' ');
+}
+const D = '(\\d{2}\\/\\d{2}\\/\\d{4})', AMT = '(\\d{1,3}(?:\\.\\d{3})*,\\d{2})';
+const isoIt = s => s ? s.split('/').reverse().join('-') : '';
+function parseBill(t){
+  const low = t.toLowerCase();
+  const g = (...res) => { for (const r of res) { const m = t.match(r); if (m) return m; } return null; };
+  const r = { category: 'altro', supplier: '' };
+  if (low.includes('sorgenia')) { r.supplier = 'Sorgenia'; r.category = /\bkwh\b/i.test(t) ? 'luce' : 'gas'; }
+  else if (/acegas|hera s\.?p\.?a|gruppo hera/.test(low)) { r.supplier = 'HERA (AcegasApsAmga)'; r.category = /idric|acquedott|acqua/.test(low) ? 'acqua' : (/\bsmc\b/.test(low) ? 'gas' : 'acqua'); }
+  const inv = g(/N\.\s*[Ff]attura(?: elettronica)?\s*:?\s*([A-Z0-9][A-Z0-9\/-]*\d[A-Z0-9\/-]{3,})/, /\b([A-Z0-9]*\d[A-Z0-9\/-]{6,})\s+N\.\s*[Ff]attura/, /[Ff]attura\s+[Nn](?:\.|umero)\s*:?\s*([A-Z0-9][A-Z0-9\/-]*\d[A-Z0-9\/-]{3,})/);
+  r.invoice_ref = inv ? inv[1] : '';
+  const amt = g(new RegExp('TOTALE DA PAGARE\\s*:?\\s*(?:€\\s*)?' + AMT, 'i'), new RegExp(AMT + '\\s*€?\\s*TOTALE DA PAGARE', 'i'), new RegExp('Totale (?:fattura|bolletta|documento)\\s*:?\\s*(?:€\\s*)?' + AMT, 'i'));
+  r.amount = amt ? num(amt[1]) : '';
+  const due = g(new RegExp('(?:DA SALDARE ENTRO|Scadenza(?: pagamento| fattura)?|pagare entro(?: il)?)\\s*:?\\s*' + D, 'i'), new RegExp(D + '\\s*(?:DA SALDARE ENTRO|Scadenza)', 'i'));
+  r.due_date = due ? isoIt(due[1]) : '';
+  const iss = g(new RegExp('Emessa il\\s*:?\\s*' + D, 'i'), new RegExp(D + '\\s*Emessa il', 'i'), new RegExp('Data (?:di )?emissione\\s*:?\\s*' + D, 'i'));
+  r.issue_date = iss ? isoIt(iss[1]) : '';
+  const rng = g(new RegExp('Periodo(?: di fatturazione| fatturato| di riferimento)?\\s*:?\\s*(?:dal\\s*)?' + D + '\\s*(?:-|–|al|a)\\s*' + D, 'i'));
+  const mon = g(/Periodo di fatturazione\s*:?\s*([A-Za-z]+)(?:\s+(\d{4}))?(?:\s*[-–]\s*([A-Za-z]+))?\s+(\d{4})/i);
+  if (rng) { r.period_start = isoIt(rng[1]); r.period_end = isoIt(rng[2]); }
+  else if (mon && MESI.includes(mon[1].toLowerCase())) {
+    const m1 = MESI.indexOf(mon[1].toLowerCase()), m2 = mon[3] && MESI.includes(mon[3].toLowerCase()) ? MESI.indexOf(mon[3].toLowerCase()) : m1;
+    const y2 = +mon[4], y1 = mon[2] ? +mon[2] : (m2 < m1 ? y2 - 1 : y2);
+    r.period_start = `${y1}-${String(m1+1).padStart(2,'0')}-01`;
+    r.period_end = `${y2}-${String(m2+1).padStart(2,'0')}-${String(new Date(y2, m2+1, 0).getDate()).padStart(2,'0')}`;
+  }
+  const U = '(kWh|Smc|mc|m3|m³)';
+  const c = g(new RegExp('Consumo totale del periodo fatturato\\s*:?\\s*([\\d.]+(?:,\\d+)?)\\s*' + U, 'i'), new RegExp('([\\d.]+(?:,\\d+)?)\\s*' + U + '\\s*Consumo totale', 'i'), new RegExp('Consum[oi](?: fatturat[oi]| del periodo| totale| effettiv[oi])[^\\n\\d]{0,40}([\\d.]+(?:,\\d+)?)\\s*' + U, 'i'));
+  if (c) { r.consumption = num(c[1]); const u = c[2].toLowerCase(); r.consumption_unit = u === 'kwh' ? 'kWh' : (u === 'smc' ? 'Smc' : 'm3'); }
+  return r;
+}
+let billQ = [];
+const matchBill = (b, exps) => exps.find(e => b.invoice_ref && e.invoice_ref === b.invoice_ref)
+  || exps.find(e => !e.document_path && e.category === b.category && Math.abs(e.amount - b.amount) < 0.005 && (!b.supplier || (e.supplier||'') === b.supplier) && (!b.invoice_ref || !e.invoice_ref))
+  || exps.find(e => !e.document_path && e.category === b.category && b.period_start && e.period_start === b.period_start && e.period_end === b.period_end && (!b.invoice_ref || !e.invoice_ref));
+let billExps = [];
+async function readBills(items){
+  reviewing = true;
+  $('tabs').querySelector('[data-k="gestione"]')?.click();
+  $('bill-unlinked').innerHTML = '';
+  $('bill-review').innerHTML = '<p class="muted">Lettura dei PDF…</p>';
+  $('bill-review').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const { data: exps } = await SB.from('expenses').select('id,category,supplier,amount,due_date,invoice_ref,document_path,period_start,period_end').order('due_date', { ascending: false });
+  billExps = exps || [];
+  billQ = [];
+  for (const it of items) {
+    let b = {}, err = null;
+    try { b = parseBill(await pdfText(it.f)); } catch (x) { err = x.message; }
+    billQ.push({ ...it, b, err, match: err ? null : matchBill(b, billExps) });
+  }
+  drawBillQ();
+}
+// PDF già caricati in Documenti → Bollette ma non collegati a nessuna bolletta
+async function unlinkedBillDocs(){
+  const { data: fo } = await SB.from('document_folders').select('id').eq('name', 'Bollette').maybeSingle();
+  if (!fo) return [];
+  const [{ data: docs }, { data: linked }] = await Promise.all([
+    SB.from('documents').select('id,title,storage_path').eq('folder_id', fo.id),
+    SB.from('expenses').select('document_path').not('document_path', 'is', null)]);
+  const used = new Set((linked||[]).map(x => x.document_path));
+  return (docs||[]).filter(d => !used.has(d.storage_path) && /\.pdf$/i.test(d.storage_path));
+}
+let reviewing = false;
+async function drawUnlinked(){
+  if (reviewing) return;
+  const list = await unlinkedBillDocs();
+  $('bill-unlinked').innerHTML = list.length ? `<div class="card" style="margin-top:12px"><b>PDF in Documenti → Bollette non ancora collegati (${list.length})</b>
+    <p class="muted" style="margin:6px 0">${list.map(d=>esc(d.title)).join(', ')}</p><button class="btn ghost" id="b-link-old">Leggi e collega</button></div>` : '';
+  if ($('b-link-old')) $('b-link-old').onclick = async () => {
+    $('b-link-old').disabled = true;
+    const items = [];
+    for (const d of list) {
+      const { data: blob } = await SB.storage.from('documenti').download(d.storage_path);
+      if (blob) items.push({ f: new File([blob], d.title + '.pdf', { type: 'application/pdf' }), existing: { path: d.storage_path, docId: d.id } });
+    }
+    readBills(items);
+  };
+}
+$('bill-pdf').onchange = e => { const files = [...e.target.files]; if (files.length) readBills(files.map(f => ({ f }))); };
+function drawBillQ(){
+  const sel = (v, opts) => opts.map(([k,l]) => `<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
+  $('bill-review').innerHTML = billQ.map((q,i) => {
+    if (q.saved) return `<div class="card"><b>${esc(q.f.name)}</b><p class="msg ok">${esc(q.saved)}</p></div>`;
+    const b = q.b, m = q.match;
+    const status = q.err ? `<p class="msg err">Non riesco a leggere il PDF (${esc(q.err)}). Compila i campi a mano.</p>`
+      : m && m.document_path ? `<p class="msg err">Questa bolletta (${fd(m.due_date)}, ${eur(m.amount)}) ha già il suo PDF collegato: probabilmente è un doppione. Puoi saltarla.</p>`
+      : m ? `<p class="msg ok">Collegata all'addebito del ${fd(m.due_date)} (${eur(m.amount)}).${b.amount && Math.abs(m.amount-b.amount)>=0.005?` Attenzione: l'importo letto è ${eur(b.amount)}.`:''}</p>`
+      : `<p class="muted">Nessun addebito corrispondente ancora: verrà aggiunta come nuova bolletta e divisa 50/50. Quando arriva l'addebito ING si collega da sola.</p>`;
+    const cands = billExps.filter(e => (!e.document_path || e.id === m?.id) && ['luce','gas','acqua','tari','altro'].includes(e.category));
+    return `<form class="card" data-i="${i}"><b>${esc(q.f.name)}</b>${status}
+      <label>Collega a</label><select name="link"><option value="">Nuova bolletta (da aggiungere)</option>${cands.map(e=>`<option value="${e.id}" ${e.id===m?.id?'selected':''}>${esc((e.category==='acqua'?'Acqua ':e.category==='luce'?'Luce ':e.category+' ')+(e.supplier||''))} · ${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)} · ${eur(e.amount)}</option>`).join('')}</select>
+      <div class="grid2">
+        <div><label>Tipo</label><select name="category">${sel(b.category, [['luce','Luce'],['acqua','Acqua'],['gas','Gas'],['tari','TARI'],['altro','Altro']])}</select></div>
+        <div><label>Fornitore</label><input name="supplier" value="${esc(b.supplier)}"></div>
+        <div><label>N. fattura</label><input name="invoice_ref" value="${esc(b.invoice_ref)}"></div>
+        <div><label>Importo €</label><input name="amount" inputmode="decimal" value="${b.amount!==''&&b.amount!=null?String(b.amount).replace('.',','):''}" required></div>
+        <div><label>Emessa il</label><input name="issue_date" type="date" value="${b.issue_date||''}"></div>
+        <div><label>Scadenza</label><input name="due_date" type="date" value="${b.due_date||''}" required></div>
+        <div><label>Periodo dal</label><input name="period_start" type="date" value="${b.period_start||''}"></div>
+        <div><label>al</label><input name="period_end" type="date" value="${b.period_end||''}"></div>
+        <div><label>Consumo</label><input name="consumption" inputmode="decimal" value="${b.consumption!=null?String(b.consumption).replace('.',','):''}"></div>
+        <div><label>Unità</label><select name="consumption_unit">${sel(b.consumption_unit||'kWh', [['kWh','kWh'],['m3','m³'],['Smc','Smc']])}</select></div>
+      </div>
+      <p class="row" style="justify-content:flex-start"><button class="btn">${m && m.document_path ? 'Sostituisci comunque' : 'Salva'}</button><button type="button" class="btn ghost" data-skip="${i}">Salta</button></p><div class="msg"></div></form>`;
+  }).join('');
+}
+$('bill-review').onclick = e => {
+  const i = e.target.dataset.skip; if (i == null) return;
+  billQ[+i].saved = 'Saltata: nessuna modifica.'; drawBillQ();
+  if (billQ.every(x => x.saved)) { reviewing = false; drawUnlinked(); }
+};
+$('bill-review').onsubmit = async e => {
+  e.preventDefault(); const fm = e.target, q = billQ[+fm.dataset.i], msg = fm.querySelector('.msg'), btn = fm.querySelector('button');
+  const v = Object.fromEntries(new FormData(fm)); const amt = num(v.amount);
+  if (!(amt > 0)) return setMsg(msg, 'Importo non valido.');
+  q.match = v.link ? billExps.find(x => x.id === v.link) : null;
+  btn.disabled = true; setMsg(msg, 'Salvataggio…', true);
+  const { data: fo } = await SB.from('document_folders').select('id').eq('name', 'Bollette').maybeSingle();
+  const path = q.existing ? q.existing.path : `${fo ? fo.id : 'bollette'}/${Date.now()}-${crypto.randomUUID().slice(0,8)}.pdf`;
+  if (!q.existing) {
+    const up = await SB.storage.from('documenti').upload(path, q.f, { contentType: 'application/pdf' });
+    if (up.error) { btn.disabled = false; return setMsg(msg, 'Errore nel caricare il PDF: ' + up.error.message); }
+  }
+  const per = v.period_start && v.period_end ? { period_start: v.period_start, period_end: v.period_end } : {};
+  const cons = v.consumption ? { consumption: num(v.consumption), consumption_unit: v.consumption_unit } : {};
+  const ref = v.invoice_ref.trim() || null;
+  let res;
+  if (q.match) res = await SB.from('expenses').update({ document_path: path, issue_date: v.issue_date || null, ...per, ...cons, ...(ref && !q.match.invoice_ref ? { invoice_ref: ref } : {}) }).eq('id', q.match.id);
+  else res = await SB.from('expenses').insert({ category: v.category, supplier: v.supplier || null, amount: amt, issue_date: v.issue_date || null, due_date: v.due_date, source: 'pdf', document_path: path, invoice_ref: ref, ...per, ...cons });
+  if (res.error) { btn.disabled = false; if (!q.existing) await SB.storage.from('documenti').remove([path]);
+    return setMsg(msg, res.error.code === '23505' ? 'Questa fattura è già presente.' : 'Errore: ' + res.error.message); }
+  const label = `${{luce:'Luce',acqua:'Acqua',gas:'Gas',tari:'TARI',altro:''}[v.category]} ${v.supplier}`.trim();
+  if (fo && !q.existing) await SB.from('documents').insert({ folder_id: fo.id, title: `${label} ${per.period_start ? periodLabel(per) : ''} – ${eur(q.match ? q.match.amount : amt)}`.replace(/\s+/g,' '), storage_path: path, size_bytes: q.f.size, doc_date: v.issue_date || v.due_date || null });
+  q.saved = q.match ? `Collegata alla bolletta del ${fd(q.match.due_date)}${cons.consumption ? `, consumo ${qty(cons.consumption)} ${unitLabel(cons.consumption_unit)}` : ''}.` : `Aggiunta: ${eur(amt)}, ${eur(amt/2)} a testa.`;
+  if (q.match) q.match.document_path = path;
+  drawBillQ(); if (billQ.every(x => x.saved)) { $('bill-pdf').value = ''; reviewing = false; drawUnlinked(); } render();
+};
+
+// ---- Spesa manuale ----
+$('f-exp').onsubmit = async e => {
+  e.preventDefault(); const m = $('e-msg');
+  const amt = num($('e-amt').value); if (!(amt > 0)) return setMsg(m, 'Importo non valido.');
+  let path = null; const f = $('e-pdf').files[0];
+  if (f) { path = `${today()}-${crypto.randomUUID().slice(0,8)}.pdf`;
+    const { error } = await SB.storage.from('documenti').upload(path, f, { contentType: 'application/pdf' });
+    if (error) return setMsg(m, 'Errore nel caricare il PDF: ' + error.message); }
+  const from = $('e-from').value || null, to = $('e-to').value || null;
+  const { error } = await SB.from('expenses').insert({ category: $('e-cat').value, supplier: $('e-sup').value || null, amount: amt,
+    period_start: from && to ? from : null, period_end: from && to ? to : null, issue_date: today(), due_date: $('e-due').value, document_path: path, source: f ? 'pdf' : 'manuale' });
+  if (error) return setMsg(m, 'Errore: ' + error.message);
+  if (path) {
+    const fname = $('e-cat').value === 'condominio' ? 'Spese condominiali' : 'Bollette';
+    const { data: fo } = await SB.from('document_folders').select('id').eq('name', fname).maybeSingle();
+    if (fo) await SB.from('documents').insert({ folder_id: fo.id, title: `${$('e-cat').selectedOptions[0].text} ${$('e-sup').value || ''} – ${eur(amt)}`.trim(), storage_path: path, size_bytes: f.size, doc_date: $('e-due').value || null });
+  }
+  setMsg(m, `Aggiunta: ${eur(amt)}, ${eur(amt/2)} a testa.`, true); e.target.reset(); render();
+};
+
+// ---- Pagamento manuale ----
+$('f-pay').onsubmit = async e => {
+  e.preventDefault(); const m = $('p-msg');
+  const amt = num($('p-amt').value); if (!(amt > 0)) return setMsg(m, 'Importo non valido.');
+  const { error } = await SB.from('payments').insert({ tenant_id: $('p-ten').value, amount: amt, paid_on: $('p-date').value, description: $('p-note').value || 'Pagamento registrato a mano', source: 'manuale' });
+  if (error) return setMsg(m, 'Errore: ' + error.message);
+  setMsg(m, 'Pagamento registrato.', true); $('p-amt').value = ''; $('p-note').value = ''; render();
+};
+
+// ---- Password ----
+$('f-pw').onsubmit = async e => {
+  e.preventDefault(); const m = $('pw-msg');
+  if ($('pw1').value !== $('pw2').value) return setMsg(m, 'Le due password non coincidono.');
+  const { error } = await SB.auth.updateUser({ password: $('pw1').value });
+  if (error) return setMsg(m, 'Errore: ' + error.message);
+  setMsg(m, 'Password aggiornata.', true); e.target.reset();
+};
+
+// ---- Documenti ----
+let curFolder = null;
+const kb = n => n > 1048576 ? (n/1048576).toFixed(1).replace('.',',') + ' MB' : Math.max(1, Math.round(n/1024)) + ' KB';
+async function showFolders(){
+  curFolder = null; $('doc-title').textContent = 'Documenti'; $('doc-back').hidden = true;
+  $('doc-list').innerHTML = ''; $('f-doc').hidden = true; $('f-folder').hidden = !isAdmin;
+  const [{ data: fos }, { data: docs }] = await Promise.all([
+    SB.from('document_folders').select('id,name,position').order('position').order('name'),
+    SB.from('documents').select('folder_id')]);
+  const count = id => (docs||[]).filter(d=>d.folder_id===id).length;
+  $('doc-folders').hidden = false;
+  $('doc-folders').innerHTML = (fos||[]).map(f=>`<button class="folder" data-id="${f.id}" data-name="${esc(f.name)}"><b>${esc(f.name)}</b><span class="muted">${count(f.id)} ${count(f.id)===1?'documento':'documenti'}</span></button>`).join('');
+}
+$('doc-folders').onclick = e => { const b = e.target.closest('.folder'); if (b) openFolder(b.dataset.id, b.dataset.name); };
+$('doc-back').onclick = showFolders;
+async function openFolder(id, name){
+  curFolder = id; $('doc-title').textContent = name; $('doc-back').hidden = false;
+  $('doc-folders').hidden = true; $('f-folder').hidden = true; $('f-doc').hidden = !isAdmin;
+  const { data } = await SB.from('documents').select('*').eq('folder_id', id).order('doc_date', { ascending:false, nullsFirst:false }).order('uploaded_at', { ascending:false });
+  $('doc-list').innerHTML = (data||[]).length ? (data||[]).map(d=>`<div class="card"><div class="row"><div><b>${esc(d.title)}</b><div class="muted">${d.doc_date?fd(d.doc_date)+' · ':''}${d.size_bytes?kb(d.size_bytes):''}</div></div>
+    <div class="row"><button class="btn ghost" data-open="${esc(d.storage_path)}">Apri</button>${isAdmin?`<button class="btn ghost" data-del="${d.id}" data-path="${esc(d.storage_path)}">Elimina</button>`:''}</div></div></div>`).join('')
+    : '<p class="muted">Nessun documento in questa cartella.</p>';
+}
+$('doc-list').onclick = async e => {
+  const o = e.target.dataset.open, d = e.target.dataset.del;
+  if (o) { const { data } = await SB.storage.from('documenti').createSignedUrl(o, 300); if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener') || (location.href = data.signedUrl); }
+  if (d) {
+    if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Conferma eliminazione'; return; }
+    await SB.storage.from('documenti').remove([e.target.dataset.path]);
+    await SB.from('documents').delete().eq('id', d);
+    openFolder(curFolder, $('doc-title').textContent);
+  }
+};
+$('f-doc').onsubmit = async e => {
+  e.preventDefault(); const m = $('d-msg'); const files = [...$('d-files').files]; if (!files.length) return;
+  let ok = 0; const fresh = [];
+  for (const f of files) {
+    const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g,'');
+    const path = `${curFolder}/${Date.now()}-${crypto.randomUUID().slice(0,8)}.${ext}`;
+    setMsg(m, `Caricamento ${ok+1} di ${files.length}…`, true);
+    const { error } = await SB.storage.from('documenti').upload(path, f, { contentType: f.type || 'application/octet-stream' });
+    if (error) { setMsg(m, `Errore su ${f.name}: ${error.message}`); continue; }
+    const title = files.length === 1 && $('d-title').value.trim() ? $('d-title').value.trim() : f.name.replace(/\.[^.]+$/, '');
+    await SB.from('documents').insert({ folder_id: curFolder, title, storage_path: path, size_bytes: f.size, doc_date: $('d-date').value || null });
+    if (ext === 'pdf') fresh.push({ f, existing: { path } });
+    ok++;
+  }
+  setMsg(m, `Caricati ${ok} file.`, ok === files.length); e.target.reset(); openFolder(curFolder, $('doc-title').textContent);
+  if ($('doc-title').textContent === 'Bollette' && fresh.length) readBills(fresh);
+};
+$('f-folder').onsubmit = async e => {
+  e.preventDefault(); const name = $('fo-name').value.trim(); if (!name) return;
+  const { error } = await SB.from('document_folders').insert({ name });
+  if (error) return setMsg($('fo-msg'), error.code === '23505' ? 'Esiste già una cartella con questo nome.' : 'Errore: ' + error.message);
+  e.target.reset(); showFolders();
+};
+
+boot();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
