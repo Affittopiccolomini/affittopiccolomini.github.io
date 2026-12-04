@@ -339,7 +339,7 @@ async function load(session){
 async function render(){
   const [{ data: led }, { data: reps }, { data: exps }] = await Promise.all([
     SB.from('household_ledger').select('*').order('data').order('descrizione'),
-    SB.from('payment_reports').select('id,expense_id,tenant_id,user_id,created_at').order('created_at'),
+    SB.from('payment_reports').select('id,expense_id,tenant_id,user_id,created_at,status,checked_until').order('created_at'),
     SB.from('expenses').select('id,category,supplier,amount,due_date,issue_date,period_start,period_end,document_path,source,consumption,consumption_unit,invoice_ref').order('due_date',{ascending:false})
   ]);
   const rows = led || []; const t = today(); reports = reps || [];
@@ -363,7 +363,7 @@ async function render(){
   const bills = (exps||[]).filter(e=>!(e.category==='condominio' && e.source==='manuale' && !e.document_path)).slice(0,12);
   const st = e => { const i = billState[e.id];
     if (i && i.left <= 0.004) return ['paid', 'Pagata'];
-    if (reports.some(r => r.expense_id === e.id)) return ['pending', 'In verifica: pagamento segnalato'];
+    if (reports.some(r => r.expense_id === e.id && r.status === 'segnalato')) return ['pending', 'In verifica: pagamento segnalato'];
     if (i) return ['unpaid', i.left < i.amt - 0.004 ? `Da pagare: mancano ${eur(i.left)}` : 'Da pagare'];
     return ['unpaid', e.due_date > t ? `Da pagare entro il ${fd(e.due_date)}` : 'Da pagare']; };
   $('bills').innerHTML = bills.map(e=>{ const [cls, txt] = st(e); return `<div class="card bill ${cls}${e.document_path?' doc':''}" ${e.document_path?`data-doc="${esc(e.document_path)}" role="link" tabindex="0" title="Apri il PDF della bolletta"`:''}><div class="row"><b>${labels[e.category]} ${esc(e.supplier||'')}</b><span class="n">${eur(e.amount)}</span></div>
@@ -482,20 +482,38 @@ async function renderSplit(t){
 
 $('bills').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.doc) e.target.click(); };
 const tName = id => tenants.find(x => x.id === id)?.full_name.split(' ')[0] || 'Un inquilino';
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); };
+// Dopo un import ING: le segnalazioni "Ho pagato" non coperte da un bonifico, fatte almeno 3 giorni prima
+// dell'ultimo movimento dell'estratto, diventano "non trovate" e l'inquilino riceve un avviso.
+async function checkReports(lastDate){
+  if (!isAdmin || !lastDate) return '';
+  if (!Object.keys(billState).length) await render();
+  const late = reports.filter(r => r.status === 'segnalato' && !(billState[r.expense_id]?.left <= 0.004) && addDays(r.created_at.slice(0,10), 3) <= lastDate);
+  for (const r of late) await SB.from('payment_reports').update({ status: 'non_trovato', checked_until: lastDate }).eq('id', r.id);
+  if (!late.length) return '';
+  await render();
+  const names = [...new Set(late.map(r => tName(r.tenant_id)))].join(' e ');
+  return `${late.length} ${late.length===1?'pagamento segnalato non risulta':'pagamenti segnalati non risultano'} nell'estratto: ho avvisato ${names}.`;
+}
 function repLine(e, cls){
   if (cls === 'paid') return '';
   const rs = reports.filter(r => r.expense_id === e.id), mine = rs.find(r => r.tenant_id === myTenant);
-  const info = rs.map(r => `<div class="bill-rep">${esc(tName(r.tenant_id))} l'ha segnalata pagata il ${fd(r.created_at.slice(0,10))}. Diventa verde quando il bonifico compare nell'estratto conto.</div>`).join('');
-  const btn = isAdmin || !myTenant ? '' : mine
-    ? `<button class="btn ghost small" data-unreport="${mine.id}">Annulla segnalazione</button>`
-    : `<button class="btn ghost small" data-report="${e.id}">Ho pagato</button>`;
+  const info = rs.map(r => r.status === 'non_trovato'
+    ? `<div class="bill-rep" style="color:var(--red)">Il pagamento segnalato da ${esc(tName(r.tenant_id))} il ${fd(r.created_at.slice(0,10))} non risulta nell'estratto conto fino al ${fd(r.checked_until)}.</div>`
+    : `<div class="bill-rep">${esc(tName(r.tenant_id))} l'ha segnalata pagata il ${fd(r.created_at.slice(0,10))}. Diventa verde quando il bonifico compare nell'estratto conto.</div>`).join('');
+  const btn = isAdmin || !myTenant ? '' : !mine
+    ? `<button class="btn ghost small" data-report="${e.id}">Ho pagato</button>`
+    : mine.status === 'non_trovato'
+    ? `<button class="btn ghost small" data-rereport="${mine.id}">Ho pagato (segnala di nuovo)</button>`
+    : `<button class="btn ghost small" data-unreport="${mine.id}">Annulla segnalazione</button>`;
   return info + btn;
 }
 $('bills').onclick = async e => {
-  const rp = e.target.dataset.report, un = e.target.dataset.unreport;
-  if (rp || un) {
+  const rp = e.target.dataset.report, un = e.target.dataset.unreport, rr = e.target.dataset.rereport;
+  if (rp || un || rr) {
     e.stopPropagation(); e.target.disabled = true;
     const { error } = rp ? await SB.from('payment_reports').insert({ expense_id: rp, tenant_id: myTenant })
+                    : rr ? await SB.from('payment_reports').update({ status: 'segnalato', created_at: new Date().toISOString(), checked_until: null }).eq('id', rr)
                          : await SB.from('payment_reports').delete().eq('id', un);
     if (error) { e.target.disabled = false; e.target.textContent = 'Errore, riprova'; return; }
     return render();
@@ -522,13 +540,13 @@ $('ing-file').onchange = async e => {
   const ci = k => head.findIndex(c=>c.includes(k));
   const [cD, cC, cDesc, cA] = [ci('DATA CONTABILE'), ci('CAUSALE'), ci('DESCRIZIONE'), ci('IMPORTO')];
   const toIso = v => v instanceof Date ? `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}` : String(v).split('/').reverse().join('-');
-  pending = [];
+  pending = []; let lastDate = '';
   for (const r of aoa.slice(h+1)) {
     if (!r[cD]) continue;
     const desc = String(r[cDesc]||''), low = desc.toLowerCase().replace(/\./g,'');
     const hit = x => low.includes(x.match_term.toLowerCase().replace(/\./g,''));
     const amt = typeof r[cA]==='number' ? r[cA] : num(r[cA]);
-    const d = toIso(r[cD]);
+    const d = toIso(r[cD]); if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > lastDate) lastDate = d;
     if (amt > 0) {
       const t = tenants.find(t => (t.bank_match_terms||[]).some(x => low.includes(x.toLowerCase())));
       const isRefund = rules.some(hit);
@@ -548,12 +566,15 @@ $('ing-file').onchange = async e => {
     ${pending.map(p=>`<tr><td class="d">${fd(p.d)}</td><td>${esc(p.who)}</td><td class="n">${eur(p.amt)}</td></tr>`).join('')}</tbody></table></div>
     <p class="muted">${(have||[]).length} movimenti erano già presenti e vengono saltati.</p>
     <button class="btn" id="b-imp">Importa ${pending.length} movimenti</button><div class="msg" id="imp-msg"></div>`
-    : `<p class="msg ok">Nessun movimento nuovo da importare${(have||[]).length?` (${(have||[]).length} già presenti)`:''}.</p>`;
+    : `<p class="msg ok">Nessun movimento nuovo da importare${(have||[]).length?` (${(have||[]).length} già presenti)`:''}.</p><div class="msg" id="imp-msg"></div>`;
+  if (!pending.length) checkReports(lastDate).then(t => { if (t) $('imp-msg').innerHTML = `<span class="msg ok">${t}</span>`; });
   const b = $('b-imp'); if (b) b.onclick = async () => {
     b.disabled = true;
     const { error } = await SB.from('bank_transactions').insert(pending.map(p => ({ bank_tx_id: p.id, booked_on: p.d, amount: p.amt, counterparty: p.cp, description: p.who + (p.note ? ' – ' + p.note : ''), source: 'csv' })));
     if (error) { b.disabled = false; return setMsg($('imp-msg'), 'Errore: ' + error.message); }
-    setMsg($('imp-msg'), `Importati ${pending.length} movimenti.`, true); pending = []; $('ing-file').value = ''; render();
+    const nImp = pending.length; pending = []; $('ing-file').value = '';
+    await render(); const t = await checkReports(lastDate);
+    setMsg($('imp-msg'), `Importati ${nImp} movimenti.` + (t ? ' ' + t : ''), true);
   };
 };
 
@@ -679,13 +700,13 @@ async function renderNotif(exps){
     ${n.done_at ? `<span class="muted">Fatto il ${fd(n.done_at.slice(0,10))}</span>` : `<button class="btn ghost" data-done="${n.id}">Segna come fatto</button>`}</div>`;
   const byId = Object.fromEntries(exps.map(e => [e.id, e]));
   const isPaid = id => { const i = billState[id]; return i && i.left <= 0.004; };
-  const pend = reports.filter(r => byId[r.expense_id] && !isPaid(r.expense_id)), conf = reports.filter(r => byId[r.expense_id] && isPaid(r.expense_id)).slice(-10);
-  const repRow = r => { const e = byId[r.expense_id]; return `<tr><td><b>${esc(tName(r.tenant_id))}</b> · ${esc(({luce:'Luce',acqua:'Acqua',gas:'Gas',tari:'TARI',condominio:'Condominio',altro:''})[e.category]+' '+(e.supplier||''))}<div class="muted">${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)} · segnalato il ${fd(r.created_at.slice(0,10))}</div></td><td class="n">${eur(e.amount)}<div>${isPaid(r.expense_id)?'<span class="tag" style="color:var(--green)">confermato</span>':'<span class="tag" style="color:var(--amber)">da verificare</span>'}</div></td></tr>`; };
+  const pend = reports.filter(r => byId[r.expense_id] && !isPaid(r.expense_id) && r.status === 'segnalato'), conf = reports.filter(r => byId[r.expense_id] && (isPaid(r.expense_id) || r.status === 'non_trovato')).slice(-10);
+  const repRow = r => { const e = byId[r.expense_id]; return `<tr><td><b>${esc(tName(r.tenant_id))}</b> · ${esc(({luce:'Luce',acqua:'Acqua',gas:'Gas',tari:'TARI',condominio:'Condominio',altro:''})[e.category]+' '+(e.supplier||''))}<div class="muted">${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)} · segnalato il ${fd(r.created_at.slice(0,10))}</div></td><td class="n">${eur(e.amount)}<div>${isPaid(r.expense_id)?'<span class="tag" style="color:var(--green)">confermato</span>':r.status==='non_trovato'?'<span class="tag" style="color:var(--red)">non trovato</span>':'<span class="tag" style="color:var(--amber)">da verificare</span>'}</div></td></tr>`; };
   $('notif').innerHTML = (pend.length ? `<div class="card notif" style="border-left-color:var(--amber)"><b>Pagamenti segnalati dagli inquilini (${pend.length})</b><p class="muted" style="margin:6px 0">Restano da pagare finché non carichi l'Excel ING che contiene il bonifico.</p><table><tbody>${pend.map(repRow).join('')}</tbody></table></div>` : '')
     + (open.length ? open.map(card).join('') : '<p class="msg ok">Nessun promemoria aperto. Il prossimo arriva il 2 del mese.</p>')
     + (noPdf.length ? `<div class="card"><b>Bollette senza PDF (${noPdf.length})</b><p class="muted" style="margin:6px 0">Caricandole in Gestione → Carica bolletta PDF si collegano da sole e compaiono nei consumi.</p>
         <table><tbody>${noPdf.map(e=>`<tr><td>${esc((e.category==='acqua'?'Acqua ':'Luce ')+(e.supplier||''))}<div class="muted">${e.period_start?periodLabel(e):'addebito del '+fd(e.due_date)}</div></td><td class="n">${eur(e.amount)}</td></tr>`).join('')}</tbody></table></div>` : '')
-    + (conf.length ? `<details><summary>Segnalazioni confermate</summary><table><tbody>${conf.map(repRow).join('')}</tbody></table></details>` : '')
+    + (conf.length ? `<details><summary>Storico segnalazioni</summary><table><tbody>${conf.map(repRow).join('')}</tbody></table></details>` : '')
     + (done.length ? `<details><summary>Già fatti</summary>${done.map(card).join('')}</details>` : '');
   const nb = open.length + pend.length; $('nbadge').hidden = !nb; $('nbadge').textContent = nb;
 }
